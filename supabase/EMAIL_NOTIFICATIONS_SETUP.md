@@ -79,3 +79,15 @@ The email includes:
 - Recipient addresses are sent as separate Brevo message versions, so students do not see one another's email addresses.
 - `notification_broadcasts` prevents the same event/community from being broadcast twice.
 - Brevo account limits/credits still apply.
+
+## Admin access email rollout
+
+Deploy the separate Edge Function from this branch to the same DoniVerse Supabase project before merging the web app:
+
+```bash
+supabase functions deploy grant-admin-access --project-ref YOUR_DONIVERSE_PROJECT_REF
+```
+
+Keep JWT verification enabled. The function validates the caller, requires super-admin membership, and invokes the existing grant RPC under the caller's identity. After a successful grant, it sends a single email to the granted account using the same Brevo secrets listed above. Event and community webhooks keep their existing function. Vercel forwards the signed-in request using the existing Supabase URL and public key.
+
+Verify in preview with a designated test account. Confirm an ordinary admin is denied, the granted account receives the email, and the admin dashboard reports provider acceptance separately from the access grant. Merge after the Supabase function is available and the preview check passes.
