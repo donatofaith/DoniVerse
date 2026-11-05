@@ -108,22 +108,41 @@ export default function AdminPage() {
     setError("");
     setMessage("");
 
-    const { error: addError } = await supabase.rpc("set_futago_admin_by_email", {
-      target_email: cleanedEmail,
-      target_role: newRole,
-    });
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        setError("Your session expired. Sign in again to grant admin access.");
+        return;
+      }
 
-    if (addError) {
-      setError(addError.message || "We could not add this admin.");
+      const response = await fetch("/api/admin/grant-access", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email: cleanedEmail, role: newRole }),
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        setError(result.error || "We could not grant admin access.");
+        return;
+      }
+
+      const roleLabel = newRole === "super_admin" ? "super admin" : "admin";
+      const emailStatus = result.emailAccepted
+        ? " The notification email was submitted for delivery."
+        : " The notification email could not be confirmed. The person can still sign in and use the admin dashboard.";
+      setMessage(`${cleanedEmail} now has ${roleLabel} access.${emailStatus}`);
+      setEmail("");
+      setNewRole("admin");
+      await loadAdminData();
+    } catch {
+      setError("We could not confirm the result. Refresh the admin list before trying again.");
+    } finally {
       setSaving(false);
-      return;
     }
-
-    setMessage(`${cleanedEmail} now has ${newRole === "super_admin" ? "super admin" : "admin"} access.`);
-    setEmail("");
-    setNewRole("admin");
-    setSaving(false);
-    await loadAdminData();
   };
 
   const removeAdmin = async (admin: AdminRow) => {
