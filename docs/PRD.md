@@ -3,7 +3,7 @@
 **Proposed PRD by Donato Faith**  
 **Date** · 5 November 2026  
 **Status** · Phase 1 baseline and proposed roadmap  
-**Baseline** · Repository review at [2b7ae78](../commit/2b7ae78a62b89deb7868e64cb3c3a0fe319cc57b). The feature inventory describes the code reviewed. Live configuration and signed-in flows require separate verification.
+**Baseline** · Repository review at [2b7ae78](https://github.com/donatofaith/DoniVerse/commit/2b7ae78a62b89deb7868e64cb3c3a0fe319cc57b). The feature inventory describes the code reviewed. Live configuration and signed-in flows require separate verification.
 
 ## Product vision
 
