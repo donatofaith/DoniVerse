@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import AppAccessGate from "@/components/AppAccessGate";
 import AppBottomNavigation from "@/components/AppBottomNavigation";
-import AdminAccessChip from "@/components/AdminAccessChip";
 import LegacyBrandBridge from "@/components/LegacyBrandBridge";
 import PlaceSuggestionEntryPoints from "@/components/PlaceSuggestionEntryPoints";
 import PWAServiceWorker from "@/components/PWAServiceWorker";
@@ -77,7 +76,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AppAccessGate>
           {children}
           <PlaceSuggestionEntryPoints />
-          <AdminAccessChip />
           <AppBottomNavigation />
         </AppAccessGate>
       </body>
