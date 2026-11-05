@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -8,6 +9,7 @@ import {
   ChevronRight,
   Loader2,
   Mail,
+  MapPinned,
   ShieldCheck,
   Trash2,
   UserPlus,
@@ -24,6 +26,13 @@ type AdminRow = {
   role: AdminRole;
   created_at: string;
 };
+
+const adminTools = [
+  { href: "/admin/events", icon: CalendarDays, label: "Manage events", description: "Approve, reject, create and edit campus events." },
+  { href: "/admin/places", icon: MapPinned, label: "Manage places", description: "Add and maintain campus locations and map pins." },
+  { href: "/admin/communities", icon: Users, label: "Manage communities", description: "Review submissions and manage campus communities." },
+  { href: "/admin/place-suggestions", icon: ShieldCheck, label: "Review place suggestions", description: "Review student submissions and correct entrance pins before publishing." },
+];
 
 export default function AdminPage() {
   const router = useRouter();
@@ -203,18 +212,24 @@ export default function AdminPage() {
           </div>
         </section>
 
-        <button type="button" onClick={() => router.push("/admin/events")} className="mt-5 flex w-full items-center justify-between rounded-[26px] border border-white/60 bg-white/42 p-5 text-left shadow-[0_20px_60px_rgba(16,46,28,0.08)] backdrop-blur-3xl transition active:scale-[0.995] dark:border-white/10 dark:bg-[#0b1410]/58 sm:p-6">
-          <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-[16px] border border-white/60 bg-white/52 text-[#397151] dark:border-white/10 dark:bg-white/[0.06] dark:text-[#9bedb7]">
-              <CalendarDays size={21} />
-            </div>
-            <div>
-              <p className="text-lg font-black tracking-[-0.03em]">Manage events</p>
-              <p className="mt-1 text-xs text-black/42 dark:text-white/38">Approve, reject, create and edit campus events.</p>
-            </div>
-          </div>
-          <ChevronRight size={20} className="shrink-0 text-black/35 dark:text-white/35" />
-        </button>
+        <nav aria-label="Admin tools" className="mt-5 grid gap-3 sm:grid-cols-2">
+          {adminTools.map(({ href, icon: Icon, label, description }) => (
+            <Link
+              key={href}
+              href={href}
+              className="flex items-center gap-3 rounded-[26px] border border-white/60 bg-white/42 p-4 shadow-[0_20px_60px_rgba(16,46,28,0.08)] backdrop-blur-3xl transition hover:bg-white/60 dark:border-white/10 dark:bg-[#0b1410]/58 dark:hover:bg-white/[0.08] sm:p-5"
+            >
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] border border-white/60 bg-white/52 text-[#397151] dark:border-white/10 dark:bg-white/[0.06] dark:text-[#9bedb7]">
+                <Icon size={21} aria-hidden="true" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-base font-black">{label}</p>
+                <p className="mt-1 text-xs text-black/50 dark:text-white/55">{description}</p>
+              </div>
+              <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-black/35 dark:text-white/35" />
+            </Link>
+          ))}
+        </nav>
 
         {role === "super_admin" && (
           <section className="mt-5 rounded-[28px] border border-white/60 bg-white/42 p-5 shadow-[0_20px_60px_rgba(16,46,28,0.08)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/58 sm:p-6">

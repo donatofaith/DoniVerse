@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 
+import AdminAccessChip from "@/components/AdminAccessChip";
 import { FUTAGO_GUEST_KEY } from "@/components/AppAccessGate";
 import PWAInstallCard from "@/components/PWAInstallCard";
 import { supabase } from "@/lib/supabase/client";
@@ -292,6 +293,8 @@ export default function HomePage() {
             )}
           </div>
         </header>
+
+        <AdminAccessChip />
 
         <section className="relative z-10 mt-10 sm:mt-14">
           <div className="inline-flex items-center rounded-full border border-white/60 bg-white/35 px-3 py-1.5 text-sm font-semibold text-[#2d6343] shadow-sm backdrop-blur-2xl dark:border-white/10 dark:bg-white/[0.06] dark:text-[#a9efc1]">
