@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -300,7 +301,7 @@ export default function AdminCommunitiesPage() {
   if (loading) {
     return (
       <main className="flex min-h-[100dvh] items-center justify-center bg-transparent px-5 text-[#102017] dark:text-white">
-        <div className="rounded-[26px] border border-white/60 bg-white/55 px-7 py-6 text-center shadow-xl backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/70">
+        <div className="rounded-[26px] border border-white/60 bg-white/55 px-7 py-6 text-center shadow-xl backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/70">
           <Loader2 className="mx-auto animate-spin" size={22} />
           <p className="mt-3 text-sm font-bold">Loading communities...</p>
         </div>
@@ -311,7 +312,7 @@ export default function AdminCommunitiesPage() {
   if (accessDenied) {
     return (
       <main className="flex min-h-[100dvh] items-center justify-center bg-transparent px-5 text-[#102017] dark:text-white">
-        <div className="w-full max-w-md rounded-[30px] border border-white/60 bg-white/55 p-6 text-center shadow-xl backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/72">
+        <div className="w-full max-w-md rounded-[30px] border border-white/60 bg-white/55 p-6 text-center shadow-xl backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/72">
           <ShieldCheck className="mx-auto text-[#397151] dark:text-[#9bedb7]" size={30} />
           <h1 className="mt-4 text-2xl font-black">Admin access required</h1>
           <button
@@ -330,14 +331,9 @@ export default function AdminCommunitiesPage() {
     <main className="relative min-h-[100dvh] bg-transparent pb-16 text-[#102017] dark:text-white">
       <div className="mx-auto w-full max-w-[1120px] px-4 pb-10 pt-[max(16px,env(safe-area-inset-top))] sm:px-6 md:px-8">
         <header className="flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => router.push("/admin")}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/65 bg-white/50 backdrop-blur-2xl dark:border-white/10 dark:bg-white/[0.06]"
-            aria-label="Back to admin"
-          >
+          <Link href="/admin" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/65 bg-white/50 backdrop-blur-2xl dark:border-white/10 dark:bg-white/[0.06]" aria-label="Back to admin">
             <ArrowLeft size={18} />
-          </button>
+          </Link>
           <button
             type="button"
             onClick={() => void loadCommunities()}
@@ -347,7 +343,7 @@ export default function AdminCommunitiesPage() {
           </button>
         </header>
 
-        <section className="mt-6 rounded-[32px] border border-white/60 bg-white/45 p-5 shadow-[0_26px_80px_rgba(16,46,28,0.10)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/62 sm:p-7 md:p-8">
+        <section className="mt-6 rounded-[32px] border border-white/60 bg-white/45 p-5 shadow-[0_26px_80px_rgba(16,46,28,0.10)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/62 sm:p-7 md:p-8">
           <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
             <div>
               <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.14em] text-[#397151] dark:text-[#9bedb7]">
@@ -376,7 +372,7 @@ export default function AdminCommunitiesPage() {
           </div>
         </section>
 
-        <section className="mt-5 rounded-[28px] border border-white/60 bg-white/42 p-4 shadow-[0_20px_60px_rgba(16,46,28,0.08)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/58 sm:p-5">
+        <section className="mt-5 rounded-[28px] border border-white/60 bg-white/42 p-4 shadow-[0_20px_60px_rgba(16,46,28,0.08)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/58 sm:p-5">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div className="flex min-h-[52px] flex-1 items-center gap-3 rounded-[17px] border border-white/65 bg-white/48 px-4 dark:border-white/10 dark:bg-[#101914]/70">
               <Search size={17} className="text-black/35 dark:text-white/35" />
@@ -418,7 +414,7 @@ export default function AdminCommunitiesPage() {
             visibleCommunities.map((community) => (
               <article
                 key={community.id}
-                className="rounded-[26px] border border-white/60 bg-white/42 p-5 shadow-[0_18px_55px_rgba(16,46,28,0.08)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/58"
+                className="rounded-[26px] border border-white/60 bg-white/42 p-5 shadow-[0_18px_55px_rgba(16,46,28,0.08)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/58"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -497,7 +493,7 @@ export default function AdminCommunitiesPage() {
 
       {editorOpen && (
         <div className="fixed inset-0 z-[150] overflow-y-auto bg-black/45 p-4 backdrop-blur-sm sm:p-6">
-          <div className="mx-auto my-4 w-full max-w-2xl rounded-[30px] border border-white/65 bg-[#f4f7f3]/96 p-5 shadow-[0_30px_100px_rgba(0,0,0,0.24)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#08110c]/96 sm:p-7">
+          <div className="mx-auto my-4 w-full max-w-2xl rounded-[30px] border border-white/65 bg-[#f4f7f3]/96 p-5 shadow-[0_30px_100px_rgba(0,0,0,0.24)] backdrop-blur-sm dark:border-white/10 dark:bg-[#08110c]/96 sm:p-7">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-black uppercase tracking-[0.12em] text-[#397151] dark:text-[#9bedb7]">

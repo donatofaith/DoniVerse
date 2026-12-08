@@ -2,9 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import AppAccessGate from "@/components/AppAccessGate";
 import AppBottomNavigation from "@/components/AppBottomNavigation";
+import LegacyBrandBridge from "@/components/LegacyBrandBridge";
 import PlaceSuggestionEntryPoints from "@/components/PlaceSuggestionEntryPoints";
 import PWAServiceWorker from "@/components/PWAServiceWorker";
-import { DONIVERSE_NAME, DONIVERSE_TAGLINE } from "@/lib/brand";
 import "./globals.css";
 import "./form-controls.css";
 import "./doniverse-motion.css";
@@ -21,9 +21,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: DONIVERSE_NAME,
-  description: DONIVERSE_TAGLINE,
-  applicationName: DONIVERSE_NAME,
+  title: "DoniVerse",
+  description: "Your whole campus world, in one place.",
+  applicationName: "DoniVerse",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -50,7 +50,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: DONIVERSE_NAME,
+    title: "DoniVerse",
   },
   formatDetection: {
     telephone: false,
@@ -72,6 +72,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <PWAServiceWorker />
+        <LegacyBrandBridge />
         <AppAccessGate>
           {children}
           <PlaceSuggestionEntryPoints />

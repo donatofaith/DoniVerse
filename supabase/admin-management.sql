@@ -134,4 +134,44 @@ $$;
 revoke all on function public.remove_doniverse_admin(uuid) from public;
 grant execute on function public.remove_doniverse_admin(uuid) to authenticated;
 
+-- Compatibility wrappers keep current deployed clients working during the rename.
+create or replace function public.is_futago_super_admin(check_user_id uuid default auth.uid())
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$ select public.is_doniverse_super_admin(check_user_id); $$;
+
+create or replace function public.list_futago_admins()
+returns table (user_id uuid, email text, role text, created_at timestamptz)
+language sql
+stable
+security definer
+set search_path = public, auth
+as $$ select * from public.list_doniverse_admins(); $$;
+
+create or replace function public.set_futago_admin_by_email(target_email text, target_role text default 'admin')
+returns jsonb
+language sql
+security definer
+set search_path = public, auth
+as $$ select public.set_doniverse_admin_by_email(target_email, target_role); $$;
+
+create or replace function public.remove_futago_admin(target_user_id uuid)
+returns void
+language sql
+security definer
+set search_path = public
+as $$ select public.remove_doniverse_admin(target_user_id); $$;
+
+revoke all on function public.is_futago_super_admin(uuid) from public;
+revoke all on function public.list_futago_admins() from public;
+revoke all on function public.set_futago_admin_by_email(text, text) from public;
+revoke all on function public.remove_futago_admin(uuid) from public;
+grant execute on function public.is_futago_super_admin(uuid) to authenticated;
+grant execute on function public.list_futago_admins() to authenticated;
+grant execute on function public.set_futago_admin_by_email(text, text) to authenticated;
+grant execute on function public.remove_futago_admin(uuid) to authenticated;
+
 commit;

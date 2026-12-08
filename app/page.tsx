@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
@@ -25,8 +26,7 @@ import PWAInstallCard from "@/components/PWAInstallCard";
 import { DONIVERSE_NAME, DONIVERSE_STORAGE_KEYS, DONIVERSE_TAGLINE } from "@/lib/brand";
 import { supabase } from "@/lib/supabase/client";
 
-const FUTA_CAMPUS_IMAGE =
-  "https://upload.wikimedia.org/wikipedia/commons/2/29/Federal_University_of_Technology%2C_Akure%2C_Ondo_State11.jpg";
+const MotionLink = motion(Link);
 
 const quickActions = [
   {
@@ -222,15 +222,10 @@ export default function HomePage() {
 
   return (
     <main className="relative min-h-[100dvh] overflow-x-hidden bg-[#e8f0ea] text-[#102017] dark:bg-[#08110c] dark:text-white">
-      <CampusBackdrop />
 
       <div className="relative z-10 mx-auto min-h-[100dvh] w-full max-w-[1120px] px-4 pb-32 pt-[max(16px,env(safe-area-inset-top))] sm:px-6 md:px-8 lg:px-10">
         <header className="relative z-30 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => router.push("/")}
-            className="flex items-center gap-3 text-left"
-          >
+          <Link href="/" className="flex items-center gap-3 text-left">
             <div className="flex h-11 w-11 items-center justify-center rounded-[15px] border border-white/55 bg-white/45 text-[#173a26] shadow-[0_12px_35px_rgba(21,51,33,0.12)] backdrop-blur-2xl dark:border-white/12 dark:bg-white/10 dark:text-white">
               <GraduationCap size={21} />
             </div>
@@ -238,7 +233,7 @@ export default function HomePage() {
               <p className="text-lg font-black tracking-[-0.045em]">{DONIVERSE_NAME}</p>
               <p className="text-[11px] text-black/45 dark:text-white/50">{DONIVERSE_TAGLINE}</p>
             </div>
-          </button>
+          </Link>
 
           <div ref={profileRef} className="relative">
             <motion.button
@@ -253,7 +248,7 @@ export default function HomePage() {
             </motion.button>
 
             {profileOpen && (
-              <div className="absolute right-0 top-14 z-50 w-[min(310px,calc(100vw-32px))] overflow-hidden rounded-[25px] border border-white/70 bg-white/68 p-3 shadow-[0_24px_80px_rgba(15,34,23,0.2)] backdrop-blur-3xl dark:border-white/12 dark:bg-[#0b1410]/78">
+              <div className="absolute right-0 top-14 z-50 w-[min(310px,calc(100vw-32px))] overflow-hidden rounded-[25px] border border-white/70 bg-white/68 p-3 shadow-[0_24px_80px_rgba(15,34,23,0.2)] backdrop-blur-sm dark:border-white/12 dark:bg-[#0b1410]/78">
                 <div className="rounded-[19px] border border-white/70 bg-white/45 p-4 backdrop-blur-2xl dark:border-white/10 dark:bg-white/[0.05]">
                   <div className="flex items-center gap-3">
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px] bg-white/70 text-[#24563a] shadow-sm dark:bg-white/10 dark:text-[#a9efc1]">
@@ -319,10 +314,9 @@ export default function HomePage() {
             Find places, follow your student journey and keep up with life around FUTA.
           </p>
 
-          <button
-            type="button"
-            onClick={() => router.push("/explore")}
-            className="group mt-7 flex min-h-[62px] w-full items-center gap-4 rounded-[22px] border border-white/70 bg-white/48 px-4 text-left shadow-[0_18px_55px_rgba(21,51,33,0.12)] backdrop-blur-3xl transition hover:bg-white/58 dark:border-white/10 dark:bg-[#0c1511]/45 dark:hover:bg-[#0c1511]/55 sm:px-5"
+          <Link
+            href="/explore"
+            className="group mt-7 flex min-h-[62px] w-full items-center gap-4 rounded-[22px] border border-white/70 bg-white/48 px-4 text-left shadow-[0_18px_55px_rgba(21,51,33,0.12)] backdrop-blur-sm transition hover:bg-white/58 dark:border-white/10 dark:bg-[#0c1511]/45 dark:hover:bg-[#0c1511]/55 sm:px-5"
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] border border-white/70 bg-white/55 text-[#336f49] backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.06] dark:text-[#a9efc1]">
               <Search size={18} />
@@ -332,16 +326,15 @@ export default function HomePage() {
               <p className="mt-0.5 truncate text-xs text-black/38 dark:text-white/38">Departments, halls, services, places...</p>
             </div>
             <ChevronRight size={18} className="shrink-0 text-black/30 transition group-hover:translate-x-1 dark:text-white/35" />
-          </button>
+          </Link>
         </section>
 
         <section className="relative z-10 mt-6 grid gap-4 lg:grid-cols-[1.14fr_.86fr]">
-          <motion.button
-            type="button"
-            onClick={() => router.push("/explore")}
+          <MotionLink
+            href="/explore"
             whileHover={reduceMotion ? undefined : { y: -3 }}
             whileTap={{ scale: 0.99 }}
-            className="group relative min-h-[330px] overflow-hidden rounded-[32px] border border-white/65 bg-white/40 p-6 text-left shadow-[0_25px_70px_rgba(20,50,32,0.12)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1510]/48 sm:min-h-[360px] sm:p-7"
+            className="group relative min-h-[330px] overflow-hidden rounded-[32px] border border-white/65 bg-white/40 p-6 text-left shadow-[0_25px_70px_rgba(20,50,32,0.12)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0b1510]/48 sm:min-h-[360px] sm:p-7"
           >
             <ExploreAnimation reduceMotion={reduceMotion} />
             <div className="relative z-20 flex h-full flex-col justify-between">
@@ -380,14 +373,13 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
-          </motion.button>
+          </MotionLink>
 
-          <motion.button
-            type="button"
-            onClick={() => router.push("/journey")}
+          <MotionLink
+            href="/journey"
             whileHover={reduceMotion ? undefined : { y: -3 }}
             whileTap={{ scale: 0.99 }}
-            className="relative min-h-[330px] overflow-hidden rounded-[32px] border border-white/65 bg-white/38 p-6 text-left shadow-[0_22px_65px_rgba(20,50,32,0.1)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1510]/44 sm:min-h-[360px] sm:p-7"
+            className="relative min-h-[330px] overflow-hidden rounded-[32px] border border-white/65 bg-white/38 p-6 text-left shadow-[0_22px_65px_rgba(20,50,32,0.1)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0b1510]/44 sm:min-h-[360px] sm:p-7"
           >
             <div className="absolute -right-14 -top-14 h-52 w-52 rounded-full border border-white/40 bg-white/10 blur-[1px]" />
             <div className="relative z-10 flex h-full flex-col">
@@ -424,7 +416,7 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
-          </motion.button>
+          </MotionLink>
         </section>
 
         <section className="relative z-10 mt-8">
@@ -435,11 +427,10 @@ export default function HomePage() {
             {quickActions.map((action) => {
               const Icon = action.icon;
               return (
-                <button
+                <Link
                   key={action.title}
-                  type="button"
-                  onClick={() => router.push(action.href)}
-                  className="group flex min-h-[104px] items-center gap-4 rounded-[24px] border border-white/65 bg-white/38 p-4 text-left shadow-[0_16px_45px_rgba(20,50,32,0.08)] backdrop-blur-3xl transition hover:bg-white/48 dark:border-white/10 dark:bg-[#0b1510]/40 dark:hover:bg-[#0b1510]/48"
+                  href={action.href}
+                  className="group flex min-h-[104px] items-center gap-4 rounded-[24px] border border-white/65 bg-white/38 p-4 text-left shadow-[0_16px_45px_rgba(20,50,32,0.08)] backdrop-blur-sm transition hover:bg-white/48 dark:border-white/10 dark:bg-[#0b1510]/40 dark:hover:bg-[#0b1510]/48"
                 >
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] border border-white/70 bg-white/55 text-[#316e48] shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.06] dark:text-[#a9efc1]">
                     <Icon size={20} />
@@ -449,7 +440,7 @@ export default function HomePage() {
                     <p className="mt-1 text-xs text-black/43 dark:text-white/40">{action.subtitle}</p>
                   </div>
                   <ChevronRight size={16} className="text-black/25 transition group-hover:translate-x-1 dark:text-white/25" />
-                </button>
+                </Link>
               );
             })}
           </div>
@@ -463,18 +454,17 @@ export default function HomePage() {
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#47795a] dark:text-[#a9efc1]">Around campus</p>
               <h2 className="mt-1 text-xl font-black tracking-[-0.035em]">Popular places</h2>
             </div>
-            <button type="button" onClick={() => router.push("/explore")} className="text-xs font-bold text-[#47795a] dark:text-[#a9efc1]">See all</button>
+            <Link href="/explore" className="text-xs font-bold text-[#47795a] dark:text-[#a9efc1]">See all</Link>
           </div>
 
           <div className="-mx-4 mt-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
             {popularPlaces.map((place) => {
               const Icon = place.icon;
               return (
-                <button
+                <Link
                   key={place.name}
-                  type="button"
-                  onClick={() => router.push(`/explore?place=${place.slug}`)}
-                  className="group min-w-[235px] flex-1 rounded-[24px] border border-white/65 bg-white/38 p-4 text-left shadow-[0_16px_45px_rgba(20,50,32,0.08)] backdrop-blur-3xl transition hover:bg-white/48 dark:border-white/10 dark:bg-[#0b1510]/40 dark:hover:bg-[#0b1510]/48 sm:min-w-0"
+                  href={`/explore?place=${encodeURIComponent(place.slug)}`}
+                  className="group min-w-[235px] flex-1 rounded-[24px] border border-white/65 bg-white/38 p-4 text-left shadow-[0_16px_45px_rgba(20,50,32,0.08)] backdrop-blur-sm transition hover:bg-white/48 dark:border-white/10 dark:bg-[#0b1510]/40 dark:hover:bg-[#0b1510]/48 sm:min-w-0"
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex h-11 w-11 items-center justify-center rounded-[15px] border border-white/70 bg-white/55 text-[#35764c] dark:border-white/10 dark:bg-white/[0.06] dark:text-[#a9efc1]">
@@ -486,7 +476,7 @@ export default function HomePage() {
                   <div className="mt-2 flex items-center gap-2 text-xs text-black/40 dark:text-white/35">
                     <span>{place.category}</span><span>•</span><span>{place.label}</span>
                   </div>
-                </button>
+                </Link>
               );
             })}
           </div>
@@ -494,21 +484,6 @@ export default function HomePage() {
       </div>
 
     </main>
-  );
-}
-
-function CampusBackdrop() {
-  return (
-    <div className="fixed inset-0 overflow-hidden" aria-hidden="true">
-      <div
-        className="absolute inset-0 scale-[1.03] bg-cover bg-center"
-        style={{ backgroundImage: `url(${FUTA_CAMPUS_IMAGE})` }}
-      />
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(238,246,240,0.78)_0%,rgba(231,241,234,0.88)_40%,rgba(230,239,232,0.96)_100%)] dark:bg-[linear-gradient(180deg,rgba(7,16,11,0.64)_0%,rgba(7,16,11,0.78)_45%,rgba(7,16,11,0.93)_100%)]" />
-      <div className="absolute inset-0 backdrop-blur-[2px]" />
-      <div className="absolute -right-20 top-24 h-72 w-72 rounded-full bg-[#9ddbb2]/20 blur-[100px]" />
-      <div className="absolute -left-20 top-[55%] h-80 w-80 rounded-full bg-[#f1d798]/20 blur-[110px]" />
-    </div>
   );
 }
 

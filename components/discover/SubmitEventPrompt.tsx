@@ -1,14 +1,14 @@
 "use client";
 
 import { CalendarPlus2, Plus } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { DONIVERSE_NAME } from "@/lib/brand";
 
 export default function SubmitEventPrompt() {
   const pathname = usePathname();
-  const router = useRouter();
   const [target, setTarget] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -53,13 +53,12 @@ export default function SubmitEventPrompt() {
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={() => router.push("/discover/submit-event")}
+      <Link
+        href="/discover/submit-event"
         className="mt-4 inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-[17px] bg-[#174d31] px-5 text-sm font-black text-white shadow-[0_16px_44px_rgba(23,77,49,0.20)] transition active:scale-[0.99] dark:bg-[#9bedb7] dark:text-[#0b2717] sm:mt-0 sm:w-auto"
       >
         <Plus size={17} /> Add an event
-      </button>
+      </Link>
     </div>,
     target,
   );

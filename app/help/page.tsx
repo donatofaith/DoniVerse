@@ -13,9 +13,6 @@ import {
   WifiOff,
 } from "lucide-react";
 
-const FUTA_CAMPUS_IMAGE =
-  "https://upload.wikimedia.org/wikipedia/commons/2/29/Federal_University_of_Technology%2C_Akure%2C_Ondo_State11.jpg";
-
 type EmergencyContact = {
   role: string;
   number: string;
@@ -88,17 +85,9 @@ const supportAreas: SupportArea[] = [
 export default function HelpPage() {
   return (
     <main className="relative min-h-[100dvh] overflow-x-hidden bg-[#e8f0ea] pb-32 text-[#102017] dark:bg-[#08110c] dark:text-white">
-      <div className="fixed inset-0 overflow-hidden" aria-hidden="true">
-        <div
-          className="absolute inset-0 scale-[1.03] bg-cover bg-center"
-          style={{ backgroundImage: `url(${FUTA_CAMPUS_IMAGE})` }}
-        />
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(238,246,240,0.82)_0%,rgba(231,241,234,0.90)_44%,rgba(230,239,232,0.97)_100%)] dark:bg-[linear-gradient(180deg,rgba(7,16,11,0.66)_0%,rgba(7,16,11,0.80)_48%,rgba(7,16,11,0.94)_100%)]" />
-        <div className="absolute inset-0 backdrop-blur-[2px]" />
-      </div>
 
       <div className="relative z-10 mx-auto w-full max-w-[1120px] px-4 pb-8 pt-[max(18px,env(safe-area-inset-top))] sm:px-6 md:px-8 lg:px-10">
-        <header className="flex items-center justify-between gap-4 rounded-[28px] border border-white/70 bg-white/42 p-5 shadow-[0_22px_60px_rgba(20,50,32,0.1)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1510]/45 sm:p-6">
+        <header className="flex items-center justify-between gap-4 rounded-[28px] border border-white/70 bg-white/42 p-5 shadow-[0_22px_60px_rgba(20,50,32,0.1)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1510]/45 sm:p-6">
           <div>
             <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#47795a] dark:text-[#a9efc1]">
               <HeartHandshake size={15} /> Help
@@ -117,7 +106,7 @@ export default function HelpPage() {
           </div>
         </header>
 
-        <section className="mt-5 rounded-[30px] border border-white/70 bg-white/40 p-5 shadow-[0_22px_60px_rgba(20,50,32,0.1)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1510]/42 sm:p-7">
+        <section className="mt-5 rounded-[30px] border border-white/70 bg-white/40 p-5 shadow-[0_22px_60px_rgba(20,50,32,0.1)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1510]/42 sm:p-7">
           <div className="grid gap-5 lg:grid-cols-[1fr_.72fr] lg:items-end">
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/42 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#47795a] backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.05] dark:text-[#a9efc1]">
@@ -144,7 +133,7 @@ export default function HelpPage() {
           {supportAreas.map((area) => (
             <article
               key={area.title}
-              className="rounded-[26px] border border-white/70 bg-white/38 p-5 shadow-[0_16px_45px_rgba(20,50,32,0.08)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1510]/40"
+              className="rounded-[26px] border border-white/70 bg-white/38 p-5 shadow-[0_16px_45px_rgba(20,50,32,0.08)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1510]/40"
             >
               <div className="flex h-11 w-11 items-center justify-center rounded-[15px] border border-white/70 bg-white/55 text-[#34744c] shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.06] dark:text-[#a9efc1]">
                 <UserRoundSearch size={19} />
@@ -159,7 +148,7 @@ export default function HelpPage() {
           ))}
         </section>
 
-        <section className="mt-5 overflow-hidden rounded-[30px] border border-white/70 bg-white/42 shadow-[0_22px_60px_rgba(20,50,32,0.1)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1510]/45">
+        <section className="mt-5 overflow-hidden rounded-[30px] border border-white/70 bg-white/42 shadow-[0_22px_60px_rgba(20,50,32,0.1)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1510]/45">
           <div className="border-b border-white/50 p-5 sm:p-6 dark:border-white/8">
             <div className="flex items-start gap-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] border border-white/65 bg-white/52 text-[#a84a34] shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.06] dark:text-[#ff9b76]">
@@ -221,7 +210,7 @@ export default function HelpPage() {
           </div>
         </section>
 
-        <section className="mt-5 rounded-[28px] border border-white/70 bg-white/38 p-5 shadow-[0_16px_45px_rgba(20,50,32,0.08)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1510]/40 sm:p-6">
+        <section className="mt-5 rounded-[28px] border border-white/70 bg-white/38 p-5 shadow-[0_16px_45px_rgba(20,50,32,0.08)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1510]/40 sm:p-6">
           <div className="grid gap-5 lg:grid-cols-[1fr_auto] lg:items-center">
             <div>
               <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.12em] text-[#47795a] dark:text-[#a9efc1]">
@@ -244,7 +233,7 @@ export default function HelpPage() {
           </div>
         </section>
 
-        <section className="mt-5 rounded-[24px] border border-white/65 bg-white/34 p-5 backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1510]/35">
+        <section className="mt-5 rounded-[24px] border border-white/65 bg-white/34 p-5 backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1510]/35">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] border border-white/65 bg-[#fff2c8]/55 text-[#806315] backdrop-blur-xl dark:border-white/10 dark:bg-[#e0c563]/10 dark:text-[#e0c563]">
               <WifiOff size={18} />

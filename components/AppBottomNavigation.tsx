@@ -24,7 +24,7 @@ export default function AppBottomNavigation() {
   return (
     <div className="fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-0 right-0 z-[100] px-3 sm:bottom-5">
       <div className="mx-auto max-w-[620px]">
-        <nav className="relative flex h-[72px] items-center justify-around overflow-hidden rounded-[25px] border border-white/70 bg-white/48 px-2 shadow-[0_20px_60px_rgba(16,42,27,0.18)] backdrop-blur-3xl dark:border-white/12 dark:bg-[#0b1410]/72 dark:shadow-[0_20px_60px_rgba(0,0,0,0.32)]">
+        <nav className="relative flex h-[72px] items-center justify-around overflow-hidden rounded-[25px] border border-white/70 bg-white/48 px-2 shadow-[0_20px_60px_rgba(16,42,27,0.18)] backdrop-blur-sm dark:border-white/12 dark:bg-[#0b1410]/72 dark:shadow-[0_20px_60px_rgba(0,0,0,0.32)]">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href ||

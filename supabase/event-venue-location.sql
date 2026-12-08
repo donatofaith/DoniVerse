@@ -1,4 +1,4 @@
--- DoniVerse event venue coordinates
+-- FUTAGO event venue coordinates
 -- Run after supabase/discover.sql.
 -- Safe to run more than once.
 

@@ -1,4 +1,4 @@
--- DoniVerse Discover data model
+-- FUTAGO Discover data model
 -- Run this file once in the Supabase SQL editor.
 
 create extension if not exists pgcrypto;
@@ -66,5 +66,5 @@ to anon, authenticated
 using (status = 'approved');
 
 -- Admin write policies are intentionally not added yet.
--- They will be introduced when DoniVerse Admin is built, so public clients cannot
+-- They will be introduced when FUTAGO Admin is built, so public clients cannot
 -- create, approve, edit or delete Discover content directly.

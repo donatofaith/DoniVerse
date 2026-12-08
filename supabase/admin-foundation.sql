@@ -29,6 +29,20 @@ $$;
 revoke all on function public.is_doniverse_admin(uuid) from public;
 grant execute on function public.is_doniverse_admin(uuid) to authenticated;
 
+-- Compatibility wrapper for existing deployed policies during the rebrand.
+create or replace function public.is_futago_admin(check_user_id uuid default auth.uid())
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select public.is_doniverse_admin(check_user_id);
+$$;
+
+revoke all on function public.is_futago_admin(uuid) from public;
+grant execute on function public.is_futago_admin(uuid) to authenticated;
+
 drop policy if exists "Admins can read own admin role" on public.admin_users;
 create policy "Admins can read own admin role"
 on public.admin_users

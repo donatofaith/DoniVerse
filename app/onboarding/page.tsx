@@ -223,7 +223,7 @@ export default function OnboardingPage() {
   if (loading) {
     return (
       <main className="flex min-h-[100dvh] items-center justify-center bg-transparent px-4 text-[#102017] dark:text-white">
-        <div className="rounded-[26px] border border-white/60 bg-white/55 px-7 py-6 text-center shadow-xl backdrop-blur-3xl dark:border-white/10 dark:bg-white/[0.05]">
+        <div className="rounded-[26px] border border-white/60 bg-white/55 px-7 py-6 text-center shadow-xl backdrop-blur-sm dark:border-white/10 dark:bg-white/[0.05]">
           <Loader2 className="mx-auto animate-spin" size={22} />
           <p className="mt-3 text-sm font-bold">Loading your profile...</p>
         </div>
@@ -255,7 +255,7 @@ export default function OnboardingPage() {
           </div>
         </header>
 
-        <section className="mt-5 rounded-[26px] border border-white/65 bg-white/46 p-4 shadow-[0_26px_80px_rgba(26,58,39,0.1)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0c1511]/45 min-[375px]:p-5 sm:mt-7 sm:rounded-[32px] sm:p-7 md:p-8">
+        <section className="mt-5 rounded-[26px] border border-white/65 bg-white/46 p-4 shadow-[0_26px_80px_rgba(26,58,39,0.1)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0c1511]/45 min-[375px]:p-5 sm:mt-7 sm:rounded-[32px] sm:p-7 md:p-8">
           <div className="max-w-2xl">
             <p className="text-[11px] font-black uppercase tracking-[0.15em] text-[#3c7854] dark:text-[#9bedb7] sm:text-xs">
               {editingExistingProfile ? "Profile" : "Student setup"}
@@ -530,7 +530,7 @@ function SelectField({
             className="fixed inset-0 z-[90] bg-black/35 backdrop-blur-[2px] sm:hidden"
           />
 
-          <div className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-[100] overflow-hidden rounded-[24px] border border-white/15 bg-[#0a1510]/96 p-2.5 shadow-[0_28px_90px_rgba(0,0,0,0.48)] backdrop-blur-3xl sm:absolute sm:inset-x-0 sm:bottom-auto sm:top-full sm:z-[80] sm:mt-2 sm:rounded-[20px] sm:border-white/70 sm:bg-[rgba(239,245,240,0.98)] sm:p-2 sm:shadow-[0_24px_70px_rgba(17,46,29,0.22)] sm:dark:border-white/10 sm:dark:bg-[rgba(12,21,16,0.98)]">
+          <div className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-[100] overflow-hidden rounded-[24px] border border-white/15 bg-[#0a1510]/96 p-2.5 shadow-[0_28px_90px_rgba(0,0,0,0.48)] backdrop-blur-sm sm:absolute sm:inset-x-0 sm:bottom-auto sm:top-full sm:z-[80] sm:mt-2 sm:rounded-[20px] sm:border-white/70 sm:bg-[rgba(239,245,240,0.98)] sm:p-2 sm:shadow-[0_24px_70px_rgba(17,46,29,0.22)] sm:dark:border-white/10 sm:dark:bg-[rgba(12,21,16,0.98)]">
             <div className="flex items-center justify-between gap-3 px-2 pb-2 pt-1 sm:hidden">
               <p className="text-sm font-black text-white">Choose {label.toLowerCase()}</p>
               <button

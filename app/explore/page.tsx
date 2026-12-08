@@ -27,15 +27,13 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import dynamic from "next/dynamic";
-import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 
 import { supabase } from "@/lib/supabase/client";
 import { DONIVERSE_NAME } from "@/lib/brand";
 import type { MapPlace, UserLocation } from "@/components/explore/FutaMap";
-
-const FUTA_CAMPUS_IMAGE =
-  "https://upload.wikimedia.org/wikipedia/commons/2/29/Federal_University_of_Technology%2C_Akure%2C_Ondo_State11.jpg";
 
 const FutaMap = dynamic(() => import("@/components/explore/FutaMap"), {
   ssr: false,
@@ -92,7 +90,6 @@ export default function ExplorePage() {
 }
 
 function ExploreContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const [places, setPlaces] = useState<Place[]>([]);
   const [loading, setLoading] = useState(true);
@@ -320,23 +317,16 @@ function ExploreContent() {
 
   return (
     <main className="relative min-h-[100dvh] overflow-x-hidden bg-[#edf2ed] pb-32 text-[#102017] dark:bg-[#050b07] dark:text-white">
-      <div className="pointer-events-none fixed inset-0" aria-hidden="true">
-        <div className="absolute inset-0 bg-cover bg-center opacity-[0.28] dark:opacity-[0.2]" style={{ backgroundImage: `url(${FUTA_CAMPUS_IMAGE})` }} />
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(239,246,239,0.82)_0%,rgba(239,246,239,0.9)_35%,rgba(239,246,239,0.96)_100%)] dark:bg-[linear-gradient(180deg,rgba(5,11,7,0.78)_0%,rgba(5,11,7,0.9)_38%,rgba(5,11,7,0.97)_100%)]" />
-        <div className="absolute -right-28 top-10 h-[320px] w-[320px] rounded-full bg-[#75d59a]/25 blur-[110px] dark:bg-[#75d59a]/10" />
-        <div className="absolute -left-28 top-[560px] h-[320px] w-[320px] rounded-full bg-[#e7c563]/18 blur-[120px] dark:bg-[#e7c563]/[0.06]" />
-      </div>
 
       <div className="relative mx-auto min-h-[100dvh] w-full max-w-[1280px] px-4 pb-8 pt-4 sm:px-6 md:px-8 lg:px-10">
         <header className="relative z-30 flex items-center justify-between gap-3 rounded-[24px] border border-white/55 bg-white/42 p-3 shadow-[0_18px_55px_rgba(20,63,42,0.08)] backdrop-blur-[24px] dark:border-white/[0.08] dark:bg-white/[0.035] sm:p-4">
-          <button
-            type="button"
-            onClick={() => router.push("/")}
+          <Link
+            href="/"
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/70 bg-white/58 text-[#183624] shadow-sm backdrop-blur-xl transition active:scale-95 dark:border-white/[0.08] dark:bg-white/[0.05] dark:text-white"
             aria-label="Back to home"
           >
             <ArrowLeft size={19} />
-          </button>
+          </Link>
 
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px] border border-white/65 bg-white/58 text-[#2d6d47] shadow-sm backdrop-blur-xl dark:border-white/[0.08] dark:bg-white/[0.06] dark:text-[#8ce6ad]">

@@ -493,7 +493,7 @@ button:focus-visible {
   }
 }
 /* =========================================================
-   DoniVerse LEAFLET MAP
+   FUTAGO LEAFLET MAP
 ========================================================= */
 
 .leaflet-container {
@@ -528,7 +528,7 @@ button:focus-visible {
   box-shadow: none !important;
 }
 
-.doniverse-marker {
+.futago-marker {
   position: relative;
   display: flex;
   width: 46px;
@@ -537,7 +537,7 @@ button:focus-visible {
   justify-content: center;
 }
 
-.doniverse-marker-pin {
+.futago-marker-pin {
   position: relative;
   z-index: 2;
 
@@ -564,8 +564,8 @@ button:focus-visible {
     color 180ms ease;
 }
 
-.doniverse-marker-selected
-  .doniverse-marker-pin {
+.futago-marker-selected
+  .futago-marker-pin {
   transform: scale(1.12);
 
   border-color: #9be9b4;
@@ -574,14 +574,14 @@ button:focus-visible {
   color: white;
 }
 
-.doniverse-marker-verified:not(
-    .doniverse-marker-selected
+.futago-marker-verified:not(
+    .futago-marker-selected
   )
-  .doniverse-marker-pin {
+  .futago-marker-pin {
   border-color: #83daa0;
 }
 
-.doniverse-marker-pulse {
+.futago-marker-pulse {
   position: absolute;
   z-index: 1;
   inset: 1px;
@@ -589,12 +589,12 @@ button:focus-visible {
   border: 1px solid rgba(58, 139, 86, 0.75);
   border-radius: 999px;
 
-  animation: doniverse-map-pulse 2.4s ease-out infinite;
+  animation: futago-map-pulse 2.4s ease-out infinite;
 }
 
 /* USER LOCATION */
 
-.doniverse-user-location {
+.futago-user-location {
   position: relative;
 
   display: flex;
@@ -605,7 +605,7 @@ button:focus-visible {
   justify-content: center;
 }
 
-.doniverse-user-location-wave {
+.futago-user-location-wave {
   position: absolute;
   inset: 2px;
 
@@ -614,10 +614,10 @@ button:focus-visible {
 
   background: rgba(72, 209, 126, 0.1);
 
-  animation: doniverse-user-wave 2.2s ease-out infinite;
+  animation: futago-user-wave 2.2s ease-out infinite;
 }
 
-.doniverse-user-location-dot {
+.futago-user-location-dot {
   position: relative;
   z-index: 2;
 
@@ -638,7 +638,7 @@ button:focus-visible {
     0 0 0 1px rgba(8, 84, 40, 0.08);
 }
 
-.doniverse-user-location-dot span {
+.futago-user-location-dot span {
   width: 6px;
   height: 6px;
 
@@ -647,7 +647,7 @@ button:focus-visible {
   background: #bff7d1;
 }
 
-.doniverse-you-are-here-tooltip {
+.futago-you-are-here-tooltip {
   border: 0 !important;
   border-radius: 999px !important;
 
@@ -665,11 +665,11 @@ button:focus-visible {
   backdrop-filter: blur(12px);
 }
 
-.doniverse-you-are-here-tooltip::before {
+.futago-you-are-here-tooltip::before {
   border-top-color: rgba(10, 35, 21, 0.94) !important;
 }
 
-@keyframes doniverse-map-pulse {
+@keyframes futago-map-pulse {
   0% {
     transform: scale(0.85);
     opacity: 0.65;
@@ -686,7 +686,7 @@ button:focus-visible {
   }
 }
 
-@keyframes doniverse-user-wave {
+@keyframes futago-user-wave {
   0% {
     transform: scale(0.65);
     opacity: 0.7;
@@ -737,34 +737,34 @@ button:focus-visible {
     background: rgba(9, 22, 14, 0.96) !important;
   }
 
-  .doniverse-marker-pin {
+  .futago-marker-pin {
     border-color: #223429;
 
     background: #132019;
     color: #8ce6ad;
   }
 
-  .doniverse-marker-selected
-    .doniverse-marker-pin {
+  .futago-marker-selected
+    .futago-marker-pin {
     border-color: #c0f5d0;
 
     background: #8ce6ad;
     color: #082013;
   }
 
-  .doniverse-user-location-dot {
+  .futago-user-location-dot {
     border-color: #092015;
     background: #8ce6ad;
   }
 
-  .doniverse-user-location-dot span {
+  .futago-user-location-dot span {
     background: #08391f;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .doniverse-marker-pulse,
-  .doniverse-user-location-wave {
+  .futago-marker-pulse,
+  .futago-user-location-wave {
     animation: none;
   }
 }

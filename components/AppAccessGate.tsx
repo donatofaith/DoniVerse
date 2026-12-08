@@ -1,41 +1,89 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { GraduationCap } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { DONIVERSE_NAME, DONIVERSE_STORAGE_KEYS, DONIVERSE_TAGLINE } from "@/lib/brand";
+import CampusBackdrop from "@/components/CampusBackdrop";
 import { supabase } from "@/lib/supabase/client";
 import { migrateLegacyStorage } from "@/lib/storage-migrations";
 
-const FUTA_CAMPUS_IMAGE =
-  "https://upload.wikimedia.org/wikipedia/commons/2/29/Federal_University_of_Technology%2C_Akure%2C_Ondo_State11.jpg";
-
-const openRoutes = new Set(["/auth", "/auth/callback", "/onboarding", "/reset-password"]);
+const openRoutes = new Set([
+  "/auth",
+  "/auth/callback",
+  "/onboarding",
+  "/reset-password",
+  "/help",
+]);
 const immersiveRoutes = new Set(["/auth", "/auth/callback", "/reset-password"]);
+const publicContentRoute = /^\/discover\/(event|community)\/[^/]+$/;
+
+let accessCache: { userId: string | null; onboardingCompleted: boolean; checkedAt: number } | null = null;
+const ACCESS_CACHE_TTL_MS = 5 * 60 * 1000;
 
 export default function AppAccessGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(() => openRoutes.has(pathname) || publicContentRoute.test(pathname));
+  const checkedPathRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT" || event === "SIGNED_IN" || event === "USER_UPDATED") {
+        accessCache = null;
+        checkedPathRef.current = null;
+        if (event === "SIGNED_OUT" && !openRoutes.has(pathname) && !publicContentRoute.test(pathname)) {
+          router.replace("/auth");
+        }
+      }
+    });
+    return () => data.subscription.unsubscribe();
+  }, [pathname, router]);
 
   useEffect(() => {
     let cancelled = false;
 
     async function checkAccess() {
-      setReady(false);
       migrateLegacyStorage();
 
-      if (openRoutes.has(pathname)) {
+      if (openRoutes.has(pathname) || publicContentRoute.test(pathname)) {
+        checkedPathRef.current = pathname;
         if (!cancelled) setReady(true);
         return;
       }
 
-      const { data, error } = await supabase.auth.getSession();
+      if (checkedPathRef.current === pathname) return;
+
+      const cached = accessCache && Date.now() - accessCache.checkedAt < ACCESS_CACHE_TTL_MS
+        ? accessCache
+        : null;
+      const { data, error } = cached
+        ? { data: { session: null }, error: null }
+        : await supabase.auth.getSession();
 
       if (cancelled) return;
 
       const session = error ? null : data.session;
+
+      if (cached?.userId) {
+        if (!cached.onboardingCompleted) {
+          router.replace("/onboarding");
+          return;
+        }
+        checkedPathRef.current = pathname;
+        setReady(true);
+        return;
+      }
+
+      if (cached && !cached.userId) {
+        const guest = window.localStorage.getItem(DONIVERSE_STORAGE_KEYS.guestMode) === "1";
+        if (guest) {
+          checkedPathRef.current = pathname;
+          setReady(true);
+          return;
+        }
+      }
 
       if (session) {
         const { data: profile } = await supabase
@@ -51,6 +99,8 @@ export default function AppAccessGate({ children }: { children: ReactNode }) {
           return;
         }
 
+        accessCache = { userId: session.user.id, onboardingCompleted: true, checkedAt: Date.now() };
+        checkedPathRef.current = pathname;
         setReady(true);
         return;
       }
@@ -58,6 +108,8 @@ export default function AppAccessGate({ children }: { children: ReactNode }) {
       const currentGuest = window.localStorage.getItem(DONIVERSE_STORAGE_KEYS.guestMode) === "1";
 
       if (currentGuest) {
+        accessCache = { userId: null, onboardingCompleted: false, checkedAt: Date.now() };
+        checkedPathRef.current = pathname;
         setReady(true);
         return;
       }
@@ -95,13 +147,7 @@ export default function AppAccessGate({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <div className="doniverse-campus-background" aria-hidden="true">
-        <div
-          className="doniverse-campus-background__image"
-          style={{ backgroundImage: `url(${FUTA_CAMPUS_IMAGE})` }}
-        />
-        <div className="doniverse-campus-background__veil" />
-      </div>
+      <CampusBackdrop className="doniverse-campus-background" />
       <div className="doniverse-app-surface">{children}</div>
     </>
   );

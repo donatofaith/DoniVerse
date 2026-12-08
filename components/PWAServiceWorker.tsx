@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import { DONIVERSE_NAME } from "@/lib/brand";
 
 export default function PWAServiceWorker() {
   useEffect(() => {
@@ -11,7 +10,7 @@ export default function PWAServiceWorker() {
       try {
         await navigator.serviceWorker.register("/sw.js", { scope: "/" });
       } catch (error) {
-        console.error(`${DONIVERSE_NAME} service worker registration failed:`, error);
+        console.error("DoniVerse service worker registration failed:", error);
       }
     };
 

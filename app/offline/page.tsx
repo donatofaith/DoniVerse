@@ -10,7 +10,7 @@ export const metadata = {
 export default function OfflinePage() {
   return (
     <main className="flex min-h-[100dvh] items-center justify-center bg-[#e8f0ea] px-5 text-[#102017]">
-      <section className="w-full max-w-md rounded-[30px] border border-white/70 bg-white/70 p-7 text-center shadow-[0_24px_80px_rgba(16,46,28,0.14)] backdrop-blur-3xl">
+      <section className="w-full max-w-md rounded-[30px] border border-white/70 bg-white/70 p-7 text-center shadow-[0_24px_80px_rgba(16,46,28,0.14)] backdrop-blur-sm">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[20px] bg-[#174d31] text-white">
           <WifiOff size={28} />
         </div>

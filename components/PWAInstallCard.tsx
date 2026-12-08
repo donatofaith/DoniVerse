@@ -81,7 +81,7 @@ export default function PWAInstallCard() {
   if (isInstalled || (!installPrompt && !isIOS)) return null;
 
   return (
-    <section className="relative z-10 mt-8 rounded-[28px] border border-white/65 bg-white/42 p-5 shadow-[0_18px_55px_rgba(20,50,32,0.09)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1510]/44 sm:p-6">
+    <section className="relative z-10 mt-8 rounded-[28px] border border-white/65 bg-white/42 p-5 shadow-[0_18px_55px_rgba(20,50,32,0.09)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1510]/44 sm:p-6">
       <button
         type="button"
         onClick={dismiss}

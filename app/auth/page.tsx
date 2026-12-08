@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, ReactNode, useEffect, useState } from "react";
+import CampusBackdrop from "@/components/CampusBackdrop";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -22,8 +23,6 @@ import { supabase } from "@/lib/supabase/client";
 type AuthMode = "signup" | "signin";
 type ViewMode = "auth" | "forgot" | "confirm";
 
-const FUTA_CAMPUS_IMAGE =
-  "https://upload.wikimedia.org/wikipedia/commons/2/29/Federal_University_of_Technology%2C_Akure%2C_Ondo_State11.jpg";
 const RESEND_COOLDOWN_SECONDS = 60;
 
 function confirmationRedirectUrl() {
@@ -219,13 +218,8 @@ export default function AuthPage() {
 
   return (
     <main className="min-h-[100dvh] overflow-hidden bg-[#08110c] text-white">
+      <CampusBackdrop />
       <div className="relative min-h-[100dvh]">
-        <div
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${FUTA_CAMPUS_IMAGE})` }}
-          aria-hidden="true"
-        />
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(5,15,10,0.22)_0%,rgba(5,15,10,0.46)_40%,rgba(5,15,10,0.90)_100%)]" aria-hidden="true" />
 
         <div className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-[1220px] flex-col px-4 pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(16px,env(safe-area-inset-top))] sm:px-6 lg:grid lg:grid-cols-[1.05fr_.95fr] lg:gap-12 lg:px-10">
           <section className="flex min-h-[38vh] flex-col justify-between pb-8 lg:min-h-[100dvh] lg:py-10">
@@ -265,7 +259,7 @@ export default function AuthPage() {
           </section>
 
           <section className="flex flex-1 items-end pb-2 lg:items-center lg:py-12">
-            <div className="w-full rounded-[30px] border border-white/15 bg-[#08110c]/55 p-4 shadow-[0_30px_100px_rgba(0,0,0,0.35)] backdrop-blur-3xl sm:p-6 lg:p-7">
+            <div className="w-full rounded-[30px] border border-white/15 bg-[#08110c]/55 p-4 shadow-[0_30px_100px_rgba(0,0,0,0.35)] backdrop-blur-sm sm:p-6 lg:p-7">
               <div className="mb-6 flex items-center justify-between gap-4 lg:mb-8">
                 <button
                   type="button"

@@ -177,7 +177,7 @@ export default function AdminPage() {
   if (loading) {
     return (
       <main className="flex min-h-[100dvh] items-center justify-center bg-transparent px-5 text-[#102017] dark:text-white">
-        <div className="rounded-[26px] border border-white/60 bg-white/55 px-7 py-6 text-center shadow-xl backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/70">
+        <div className="rounded-[26px] border border-white/60 bg-white/55 px-7 py-6 text-center shadow-xl backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/70">
           <Loader2 className="mx-auto animate-spin" size={22} />
           <p className="mt-3 text-sm font-bold">Opening {DONIVERSE_NAME} Admin...</p>
         </div>
@@ -188,7 +188,7 @@ export default function AdminPage() {
   if (accessDenied) {
     return (
       <main className="flex min-h-[100dvh] items-center justify-center bg-transparent px-5 text-[#102017] dark:text-white">
-        <div className="w-full max-w-md rounded-[30px] border border-white/60 bg-white/55 p-6 text-center shadow-[0_24px_70px_rgba(16,46,28,0.12)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/72">
+        <div className="w-full max-w-md rounded-[30px] border border-white/60 bg-white/55 p-6 text-center shadow-[0_24px_70px_rgba(16,46,28,0.12)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/72">
           <ShieldCheck className="mx-auto text-[#397151] dark:text-[#9bedb7]" size={30} />
           <h1 className="mt-4 text-2xl font-black tracking-[-0.04em]">Admin access required</h1>
           <p className="mt-2 text-sm leading-6 text-black/50 dark:text-white/45">This area is only available to {DONIVERSE_NAME} administrators.</p>
@@ -204,16 +204,16 @@ export default function AdminPage() {
     <main className="relative min-h-[100dvh] bg-transparent pb-12 text-[#102017] dark:text-white">
       <div className="mx-auto w-full max-w-[1080px] px-4 pb-10 pt-[max(16px,env(safe-area-inset-top))] sm:px-6 md:px-8">
         <header className="flex items-center justify-between gap-4">
-          <button type="button" onClick={() => router.push("/")} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/65 bg-white/50 shadow-sm backdrop-blur-2xl dark:border-white/10 dark:bg-white/[0.06]" aria-label="Back to Home">
+          <Link href="/" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/65 bg-white/50 shadow-sm backdrop-blur-2xl dark:border-white/10 dark:bg-white/[0.06]" aria-label="Back to Home">
             <ArrowLeft size={18} />
-          </button>
+          </Link>
 
           <div className="rounded-full border border-white/60 bg-white/45 px-4 py-2 text-xs font-black uppercase tracking-[0.12em] text-[#397151] backdrop-blur-2xl dark:border-white/10 dark:bg-white/[0.05] dark:text-[#9bedb7]">
             {role === "super_admin" ? "Super Admin" : "Admin"}
           </div>
         </header>
 
-        <section className="mt-6 rounded-[32px] border border-white/60 bg-white/45 p-5 shadow-[0_26px_80px_rgba(16,46,28,0.10)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/62 sm:p-7 md:p-8">
+        <section className="mt-6 rounded-[32px] border border-white/60 bg-white/45 p-5 shadow-[0_26px_80px_rgba(16,46,28,0.10)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/62 sm:p-7 md:p-8">
           <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
             <div>
               <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.14em] text-[#397151] dark:text-[#9bedb7]">
@@ -238,7 +238,7 @@ export default function AdminPage() {
             <Link
               key={href}
               href={href}
-              className="flex items-center gap-3 rounded-[26px] border border-white/60 bg-white/42 p-4 shadow-[0_20px_60px_rgba(16,46,28,0.08)] backdrop-blur-3xl transition hover:bg-white/60 dark:border-white/10 dark:bg-[#0b1410]/58 dark:hover:bg-white/[0.08] sm:p-5"
+              className="flex items-center gap-3 rounded-[26px] border border-white/60 bg-white/42 p-4 shadow-[0_20px_60px_rgba(16,46,28,0.08)] backdrop-blur-sm transition hover:bg-white/60 dark:border-white/10 dark:bg-[#0b1410]/58 dark:hover:bg-white/[0.08] sm:p-5"
             >
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] border border-white/60 bg-white/52 text-[#397151] dark:border-white/10 dark:bg-white/[0.06] dark:text-[#9bedb7]">
                 <Icon size={21} aria-hidden="true" />
@@ -253,7 +253,7 @@ export default function AdminPage() {
         </nav>
 
         {role === "super_admin" && (
-          <section className="mt-5 rounded-[28px] border border-white/60 bg-white/42 p-5 shadow-[0_20px_60px_rgba(16,46,28,0.08)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/58 sm:p-6">
+          <section className="mt-5 rounded-[28px] border border-white/60 bg-white/42 p-5 shadow-[0_20px_60px_rgba(16,46,28,0.08)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/58 sm:p-6">
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-[15px] border border-white/60 bg-white/52 text-[#397151] dark:border-white/10 dark:bg-white/[0.06] dark:text-[#9bedb7]">
                 <UserPlus size={20} />
@@ -289,7 +289,7 @@ export default function AdminPage() {
           </div>
         )}
 
-        <section className="mt-5 rounded-[28px] border border-white/60 bg-white/42 p-4 shadow-[0_20px_60px_rgba(16,46,28,0.08)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/58 sm:p-6">
+        <section className="mt-5 rounded-[28px] border border-white/60 bg-white/42 p-4 shadow-[0_20px_60px_rgba(16,46,28,0.08)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/58 sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-4">
             <div>
               <p className="text-xs font-black uppercase tracking-[0.13em] text-[#397151] dark:text-[#9bedb7]">Access</p>

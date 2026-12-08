@@ -1,5 +1,4 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { DONIVERSE_NAME, DONIVERSE_TAGLINE } from "../../../lib/brand.ts";
 
 type WebhookPayload = {
   type: "INSERT" | "UPDATE" | "DELETE";
@@ -79,16 +78,16 @@ function buildEventEmail(record: Record<string, unknown>, appUrl: string) {
 
   return {
     title,
-    subject: `New event on ${DONIVERSE_NAME}: ${title}`,
+    subject: `New event on DoniVerse: ${title}`,
     html: `<!doctype html>
 <html><body style="margin:0;background:#eef4ef;font-family:Arial,sans-serif;color:#102017">
 <div style="max-width:620px;margin:0 auto;padding:28px 16px">
 <div style="background:#fff;border-radius:24px;overflow:hidden;border:1px solid #dce9df">
 ${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(title)}" style="display:block;width:100%;max-height:390px;object-fit:cover">` : ""}
 <div style="padding:28px">
-<div style="font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#397151">New on ${DONIVERSE_NAME}</div>
+<div style="font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#397151">New on DoniVerse</div>
 <h1 style="margin:10px 0 0;font-size:28px;line-height:1.08">${escapeHtml(title)}</h1>
-<p style="margin:14px 0 0;color:#506057;line-height:1.65">Hi {{params.firstName}}, a newly approved campus event is now live on ${DONIVERSE_NAME}.</p>
+<p style="margin:14px 0 0;color:#506057;line-height:1.65">Hi {{params.firstName}}, a newly approved campus event is now live on DoniVerse.</p>
 ${description ? `<p style="margin:16px 0 0;color:#506057;line-height:1.65">${escapeHtml(description)}</p>` : ""}
 <div style="margin-top:20px;padding:18px;border-radius:16px;background:#f3f8f4">
 <div style="font-weight:800">${escapeHtml(when)}</div>
@@ -99,7 +98,7 @@ ${organiser ? `<div style="margin-top:7px;color:#506057">Hosted by ${escapeHtml(
 <a href="${eventUrl}" style="display:inline-block;margin:0 8px 10px 0;padding:13px 18px;border-radius:14px;background:#174d31;color:#fff;text-decoration:none;font-weight:800">Check out the event</a>
 <a href="${calendarUrl}" style="display:inline-block;margin:0 0 10px;padding:13px 18px;border-radius:14px;background:#dff3e5;color:#174d31;text-decoration:none;font-weight:800">Add to calendar</a>
 </div>
-<p style="margin:18px 0 0;font-size:12px;color:#7b877f;line-height:1.6">${DONIVERSE_NAME} · ${DONIVERSE_TAGLINE}</p>
+<p style="margin:18px 0 0;font-size:12px;color:#7b877f;line-height:1.6">DoniVerse · Your whole campus world, in one place.</p>
 </div></div></div></body></html>`,
   };
 }
@@ -115,20 +114,20 @@ function buildCommunityEmail(record: Record<string, unknown>, appUrl: string) {
 
   return {
     title: name,
-    subject: `New community on ${DONIVERSE_NAME}: ${name}`,
+    subject: `New community on DoniVerse: ${name}`,
     html: `<!doctype html>
 <html><body style="margin:0;background:#eef4ef;font-family:Arial,sans-serif;color:#102017">
 <div style="max-width:620px;margin:0 auto;padding:28px 16px">
 <div style="background:#fff;border-radius:24px;overflow:hidden;border:1px solid #dce9df">
 ${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(name)}" style="display:block;width:100%;max-height:390px;object-fit:cover">` : ""}
 <div style="padding:28px">
-<div style="font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#397151">New ${DONIVERSE_NAME} Community</div>
+<div style="font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#397151">New DoniVerse Community</div>
 <h1 style="margin:10px 0 0;font-size:28px;line-height:1.08">${escapeHtml(name)}</h1>
-<p style="margin:14px 0 0;color:#506057;line-height:1.65">Hi {{params.firstName}}, check out this newly approved ${escapeHtml(category)} community on ${DONIVERSE_NAME}.</p>
+<p style="margin:14px 0 0;color:#506057;line-height:1.65">Hi {{params.firstName}}, check out this newly approved ${escapeHtml(category)} community on DoniVerse.</p>
 ${description ? `<p style="margin:16px 0 0;color:#506057;line-height:1.65">${escapeHtml(description)}</p>` : ""}
 ${location ? `<div style="margin-top:20px;padding:18px;border-radius:16px;background:#f3f8f4;font-weight:700">📍 ${escapeHtml(location)}</div>` : ""}
 <div style="margin-top:22px"><a href="${communityUrl}" style="display:inline-block;padding:13px 18px;border-radius:14px;background:#174d31;color:#fff;text-decoration:none;font-weight:800">Check out this community</a></div>
-<p style="margin:18px 0 0;font-size:12px;color:#7b877f;line-height:1.6">${DONIVERSE_NAME} · ${DONIVERSE_TAGLINE}</p>
+<p style="margin:18px 0 0;font-size:12px;color:#7b877f;line-height:1.6">DoniVerse · Your whole campus world, in one place.</p>
 </div></div></div></body></html>`,
   };
 }
@@ -215,7 +214,7 @@ Deno.serve(async (request) => {
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const brevoApiKey = Deno.env.get("BREVO_API_KEY");
   const senderEmail = Deno.env.get("BREVO_SENDER_EMAIL");
-  const senderName = Deno.env.get("BREVO_SENDER_NAME") || DONIVERSE_NAME;
+  const senderName = Deno.env.get("BREVO_SENDER_NAME") || "DoniVerse";
   const appUrl = (Deno.env.get("DONIVERSE_APP_URL") || "").replace(/\/$/, "");
 
   if (!supabaseUrl || !serviceRoleKey || !brevoApiKey || !senderEmail || !appUrl) {

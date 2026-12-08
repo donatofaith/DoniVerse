@@ -1,5 +1,4 @@
 import { createClient } from "@supabase/supabase-js";
-import { DONIVERSE_NAME } from "@/lib/brand";
 
 function escapeIcs(value: string) {
   return value
@@ -78,7 +77,7 @@ export async function GET(
     event.description || "",
     event.organizer_name ? `Organiser: ${event.organizer_name}` : "",
     event.official_url ? `More info: ${event.official_url}` : "",
-    `${DONIVERSE_NAME}: ${eventUrl}`,
+    `DoniVerse: ${eventUrl}`,
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -86,7 +85,7 @@ export async function GET(
   const ics = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    `PRODID:-//${DONIVERSE_NAME}//Campus Events//EN`,
+    "PRODID:-//DoniVerse//Campus Events//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",

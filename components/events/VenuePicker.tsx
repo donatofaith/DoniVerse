@@ -260,7 +260,7 @@ export default function VenuePicker({
         )}
 
         {open && (
-          <div className="absolute left-0 right-0 top-[62px] z-[120] max-h-[320px] overflow-y-auto rounded-[20px] border border-white/70 bg-white/95 p-2 shadow-[0_22px_70px_rgba(16,46,28,0.20)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#09130e]/96">
+          <div className="absolute left-0 right-0 top-[62px] z-[120] max-h-[320px] overflow-y-auto rounded-[20px] border border-white/70 bg-white/95 p-2 shadow-[0_22px_70px_rgba(16,46,28,0.20)] backdrop-blur-sm dark:border-white/10 dark:bg-[#09130e]/96">
             {loading ? (
               <p className="px-3 py-4 text-sm font-semibold text-black/45 dark:text-white/45">Loading campus locations...</p>
             ) : suggestions.length ? (
