@@ -154,7 +154,8 @@ export default function AdminCommunitiesPage() {
   }, [router]);
 
   useEffect(() => {
-    void loadCommunities();
+    const timer = window.setTimeout(() => void loadCommunities(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadCommunities]);
 
   const visibleCommunities = useMemo(() => {

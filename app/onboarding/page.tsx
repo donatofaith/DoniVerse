@@ -152,7 +152,8 @@ export default function OnboardingPage() {
   }, [router]);
 
   useEffect(() => {
-    void loadProfile();
+    const timer = window.setTimeout(() => void loadProfile(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadProfile]);
 
   const visibleDepartments = useMemo(
@@ -465,7 +466,10 @@ function SelectField({
   }, []);
 
   useEffect(() => {
-    if (disabled) setOpen(false);
+    const timer = window.setTimeout(() => {
+      if (disabled) setOpen(false);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [disabled]);
 
   useEffect(() => {

@@ -11,22 +11,27 @@ export default function SubmitEventPrompt() {
   const [target, setTarget] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (pathname !== "/discover") {
-      setTarget(null);
-      return;
-    }
+    let observer: MutationObserver | null = null;
+    const timer = window.setTimeout(() => {
+      if (pathname !== "/discover") {
+        setTarget(null);
+        return;
+      }
 
-    const findTarget = () => {
-      const upcomingLink = document.querySelector<HTMLAnchorElement>('a[href="#upcoming"]');
-      setTarget(upcomingLink?.parentElement ?? null);
+      const findTarget = () => {
+        const upcomingLink = document.querySelector<HTMLAnchorElement>('a[href="#upcoming"]');
+        setTarget(upcomingLink?.parentElement ?? null);
+      };
+
+      findTarget();
+      observer = new MutationObserver(findTarget);
+      observer.observe(document.body, { childList: true, subtree: true });
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timer);
+      observer?.disconnect();
     };
-
-    findTarget();
-
-    const observer = new MutationObserver(findTarget);
-    observer.observe(document.body, { childList: true, subtree: true });
-
-    return () => observer.disconnect();
   }, [pathname]);
 
   if (pathname !== "/discover" || !target) return null;

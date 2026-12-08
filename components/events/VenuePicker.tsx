@@ -154,9 +154,11 @@ export default function VenuePicker({
     const query = value.trim();
 
     if (query.length < 2) {
-      setRemotePlaces([]);
-      setSearchingMap(false);
-      return;
+      const resetTimer = window.setTimeout(() => {
+        setRemotePlaces([]);
+        setSearchingMap(false);
+      }, 0);
+      return () => window.clearTimeout(resetTimer);
     }
 
     const controller = new AbortController();

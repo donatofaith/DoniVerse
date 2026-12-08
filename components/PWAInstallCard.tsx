@@ -23,42 +23,36 @@ export default function PWAInstallCard() {
   const [showIOSHelp, setShowIOSHelp] = useState(false);
 
   useEffect(() => {
-    const standalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      navigator.standalone === true;
+    let onBeforeInstallPrompt: ((event: Event) => void) | undefined;
+    let onInstalled: (() => void) | undefined;
+    const timer = window.setTimeout(() => {
+      const standalone =
+        window.matchMedia("(display-mode: standalone)").matches ||
+        navigator.standalone === true;
 
-    if (standalone) {
-      setIsInstalled(true);
-      return;
-    }
+      if (standalone || window.localStorage.getItem(DISMISSED_KEY) === "1") return;
 
-    const dismissed = window.localStorage.getItem(DISMISSED_KEY) === "1";
-    if (dismissed) {
-      setIsInstalled(true);
-      return;
-    }
+      const ua = window.navigator.userAgent;
+      const ios = /iPad|iPhone|iPod/.test(ua) && !("MSStream" in window);
+      setIsIOS(ios);
+      setIsInstalled(false);
 
-    const ua = window.navigator.userAgent;
-    const ios = /iPad|iPhone|iPod/.test(ua) && !("MSStream" in window);
-    setIsIOS(ios);
-    setIsInstalled(false);
+      onBeforeInstallPrompt = (event: Event) => {
+        event.preventDefault();
+        setInstallPrompt(event as BeforeInstallPromptEvent);
+      };
+      onInstalled = () => {
+        setInstallPrompt(null);
+        setIsInstalled(true);
+      };
 
-    const onBeforeInstallPrompt = (event: Event) => {
-      event.preventDefault();
-      setInstallPrompt(event as BeforeInstallPromptEvent);
-    };
-
-    const onInstalled = () => {
-      setInstallPrompt(null);
-      setIsInstalled(true);
-    };
-
-    window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
-    window.addEventListener("appinstalled", onInstalled);
-
+      window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+      window.addEventListener("appinstalled", onInstalled);
+    }, 0);
     return () => {
-      window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
-      window.removeEventListener("appinstalled", onInstalled);
+      window.clearTimeout(timer);
+      if (onBeforeInstallPrompt) window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+      if (onInstalled) window.removeEventListener("appinstalled", onInstalled);
     };
   }, []);
 

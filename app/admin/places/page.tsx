@@ -201,7 +201,8 @@ export default function AdminPlacesPage() {
   }, [router]);
 
   useEffect(() => {
-    void loadPlaces();
+    const timer = window.setTimeout(() => void loadPlaces(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadPlaces]);
 
   const filteredPlaces = useMemo(() => {
@@ -355,7 +356,7 @@ export default function AdminPlacesPage() {
     }
   };
 
-  const useExternalResult = (place: RemotePlace) => {
+  const applyExternalResult = (place: RemotePlace) => {
     setForm((current) => ({
       ...current,
       name: current.name || place.name,
@@ -566,7 +567,7 @@ export default function AdminPlacesPage() {
                 {mapResults.length > 0 && (
                   <div className="mt-3 space-y-2">
                     {mapResults.slice(0, 5).map((place) => (
-                      <button key={place.id} type="button" onClick={() => useExternalResult(place)} className="flex w-full items-center justify-between gap-3 rounded-[16px] border border-white/60 bg-white/55 p-3 text-left dark:border-white/10 dark:bg-white/[0.05]">
+                      <button key={place.id} type="button" onClick={() => applyExternalResult(place)} className="flex w-full items-center justify-between gap-3 rounded-[16px] border border-white/60 bg-white/55 p-3 text-left dark:border-white/10 dark:bg-white/[0.05]">
                         <div className="min-w-0">
                           <p className="truncate text-sm font-black">{place.name}</p>
                           <p className="mt-1 line-clamp-1 text-xs text-black/40 dark:text-white/38">{place.subtitle}</p>

@@ -91,7 +91,8 @@ export default function AdminPage() {
   }, [router]);
 
   useEffect(() => {
-    void loadAdminData();
+    const timer = window.setTimeout(() => void loadAdminData(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadAdminData]);
 
   const addAdmin = async (event: FormEvent<HTMLFormElement>) => {

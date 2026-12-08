@@ -178,14 +178,17 @@ export default function JourneyPage() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(STORAGE_KEY);
-      if (stored) setStatuses(JSON.parse(stored) as Record<string, StepStatus>);
-    } catch {
-      // Use default progress when local storage is unavailable.
-    } finally {
-      setReady(true);
-    }
+    const timer = window.setTimeout(() => {
+      try {
+        const stored = window.localStorage.getItem(STORAGE_KEY);
+        if (stored) setStatuses(JSON.parse(stored) as Record<string, StepStatus>);
+      } catch {
+        // Use default progress when local storage is unavailable.
+      } finally {
+        setReady(true);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {

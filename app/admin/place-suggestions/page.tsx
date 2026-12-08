@@ -55,7 +55,10 @@ export default function AdminPlaceSuggestionsPage() {
     setSuggestions((suggestionRows ?? []) as Suggestion[]); setPlaces((placeRows ?? []) as Place[]); setLoading(false);
   }, [router]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

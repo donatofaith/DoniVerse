@@ -195,7 +195,8 @@ export default function AdminEventsPage() {
   }, [router]);
 
   useEffect(() => {
-    void loadEvents();
+    const timer = window.setTimeout(() => void loadEvents(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadEvents]);
 
   const visibleEvents = useMemo(
