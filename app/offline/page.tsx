@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { WifiOff, RefreshCw, MapPin } from "lucide-react";
+import { DONIVERSE_NAME } from "@/lib/brand";
 
 export const metadata = {
-  title: "Offline | DoniVerse",
-  description: "DoniVerse is temporarily offline.",
+  title: `Offline | ${DONIVERSE_NAME}`,
+  description: `${DONIVERSE_NAME} is temporarily offline.`,
 };
 
 export default function OfflinePage() {
@@ -15,13 +16,13 @@ export default function OfflinePage() {
         </div>
 
         <p className="mt-5 text-xs font-black uppercase tracking-[0.14em] text-[#397151]">
-          DoniVerse
+          {DONIVERSE_NAME}
         </p>
         <h1 className="mt-2 text-3xl font-black tracking-[-0.05em]">
           You&apos;re offline.
         </h1>
         <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-black/55">
-          DoniVerse needs a connection for live campus information, maps and account data.
+          {DONIVERSE_NAME} needs a connection for live campus information, maps and account data.
           Reconnect and try again.
         </p>
 

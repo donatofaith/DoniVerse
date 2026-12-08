@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
+import { DONIVERSE_NAME } from "@/lib/brand";
 
 type View = "events" | "communities";
 type LoadState = "loading" | "ready" | "unavailable";
@@ -208,7 +209,7 @@ export default function DiscoverPage() {
         <header className="rounded-[28px] border border-white/60 bg-white/38 p-5 shadow-[0_20px_60px_rgba(16,46,28,0.08)] backdrop-blur-3xl dark:border-white/[0.08] dark:bg-white/[0.04] sm:p-6">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#397151] dark:text-[#8ce6ad]"><Compass size={15} /> Discover DoniVerse</div>
+              <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#397151] dark:text-[#8ce6ad]"><Compass size={15} /> Discover {DONIVERSE_NAME}</div>
               <h1 className="mt-2 text-[36px] font-black leading-none tracking-[-0.055em] sm:text-[48px]">What&apos;s happening,<span className="block text-[#34744c] dark:text-[#8ce6ad]">around campus.</span></h1>
             </div>
             <div className="hidden h-12 w-12 items-center justify-center rounded-[17px] border border-white/60 bg-white/46 text-[#34744c] dark:border-white/[0.08] dark:bg-white/[0.06] dark:text-[#9bedb7] sm:flex"><Sparkles size={21} /></div>

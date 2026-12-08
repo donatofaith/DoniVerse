@@ -27,6 +27,7 @@ import {
 
 import VenuePicker, { type CampusVenue } from "@/components/events/VenuePicker";
 import { supabase } from "@/lib/supabase/client";
+import { DONIVERSE_NAME } from "@/lib/brand";
 
 type EventStatus = "draft" | "pending" | "approved" | "rejected";
 type EventType =
@@ -414,7 +415,7 @@ export default function AdminEventsPage() {
             onClick={() => router.replace("/")}
             className="mt-5 min-h-12 rounded-[16px] bg-white/60 px-5 text-sm font-extrabold dark:bg-white/[0.06]"
           >
-            Back to FUTAGO
+            Back to {DONIVERSE_NAME}
           </button>
         </div>
       </main>

@@ -15,6 +15,7 @@ import {
 
 import VenuePicker, { type CampusVenue } from "@/components/events/VenuePicker";
 import { supabase } from "@/lib/supabase/client";
+import { DONIVERSE_NAME } from "@/lib/brand";
 
 type EventType =
   | "academic"
@@ -238,7 +239,7 @@ export default function SubmitEventPage() {
           </div>
           <h1 className="mt-5 text-3xl font-black tracking-[-0.05em]">Event submitted.</h1>
           <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-black/50 dark:text-white/45">
-            DoniVerse will review it before it appears publicly in Discover.
+            {DONIVERSE_NAME} will review it before it appears publicly in Discover.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
             <button
@@ -284,10 +285,10 @@ export default function SubmitEventPage() {
               <CalendarDays size={22} />
             </div>
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.13em] text-[#397151] dark:text-[#9bedb7]">DoniVerse Discover</p>
+              <p className="text-xs font-black uppercase tracking-[0.13em] text-[#397151] dark:text-[#9bedb7]">{DONIVERSE_NAME} Discover</p>
               <h1 className="mt-1 text-[34px] font-black leading-none tracking-[-0.055em] sm:text-[44px]">Submit an event.</h1>
               <p className="mt-3 max-w-xl text-sm leading-6 text-black/50 dark:text-white/45">
-                Share a campus event with students. Your submission stays pending until a DoniVerse admin reviews it.
+                Share a campus event with students. Your submission stays pending until a {DONIVERSE_NAME} admin reviews it.
               </p>
             </div>
           </div>
@@ -432,7 +433,7 @@ export default function SubmitEventPage() {
               </Field>
             </div>
             <p className="text-xs leading-5 text-black/42 dark:text-white/36">
-              Only enter inquiry contact details you want displayed publicly if the event is approved. DoniVerse does not publish your account contact automatically.
+              Only enter inquiry contact details you want displayed publicly if the event is approved. {DONIVERSE_NAME} does not publish your account contact automatically.
             </p>
           </FormCard>
 

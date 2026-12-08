@@ -16,6 +16,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { supabase } from "@/lib/supabase/client";
+import { DONIVERSE_NAME } from "@/lib/brand";
 
 type EventDetail = {
   id: string;
@@ -155,7 +156,7 @@ export default function EventDetailPage() {
             <ArrowLeft size={18} />
           </button>
           <div className="rounded-full border border-white/60 bg-white/48 px-4 py-2 text-xs font-black uppercase tracking-[0.11em] text-[#397151] backdrop-blur-2xl dark:border-white/10 dark:bg-white/[0.05] dark:text-[#9bedb7]">
-            DoniVerse Event
+            {DONIVERSE_NAME} Event
           </div>
         </header>
 

@@ -122,7 +122,7 @@ Events and communities use draft, pending, approved and rejected states. The pub
 
 ### Identity
 
-Use **DoniVerse** in page titles, install metadata, the wordmark and user-visible copy. The product line is **Your whole campus world, in one place.** The app uses a FUTA campus photograph behind the signed-in and guest surfaces, with a tint and light blur. Legacy FUTAGO strings and storage identifiers remain for compatibility, including a display bridge. New user-facing copy uses DoniVerse.
+Use the shared brand constants from `lib/brand.ts` for page titles, install metadata, the wordmark and user-visible copy. The app uses a FUTA campus photograph behind the signed-in and guest surfaces, with a tint and light blur. Legacy browser storage values are copied once to their DoniVerse keys and then removed.
 
 ### Current color specification
 
@@ -190,7 +190,7 @@ The values above come from globals.css, doniverse-campus.css and the PWA manifes
 | --- | --- |
 | submit_doniverse_event and submit_doniverse_community | Submit student listings for moderation. |
 | approve_doniverse_place_suggestion and reject_doniverse_place_suggestion | Review a pending place and record its result. |
-| list_futago_admins, set_futago_admin_by_email and remove_futago_admin | List administrators and manage assignments through the existing admin workflow. |
+| list_doniverse_admins, set_doniverse_admin_by_email and remove_doniverse_admin | List administrators and manage assignments through the existing admin workflow. |
 
 ### External dependencies and failure behavior
 

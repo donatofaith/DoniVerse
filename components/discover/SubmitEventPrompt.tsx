@@ -4,6 +4,7 @@ import { CalendarPlus2, Plus } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { DONIVERSE_NAME } from "@/lib/brand";
 
 export default function SubmitEventPrompt() {
   const pathname = usePathname();
@@ -47,7 +48,7 @@ export default function SubmitEventPrompt() {
             Got something happening at FUTA?
           </p>
           <p className="mt-1 text-xs leading-5 text-black/45 dark:text-white/40">
-            Submit your event to DoniVerse for review and let students discover it.
+            Submit your event to {DONIVERSE_NAME} for review and let students discover it.
           </p>
         </div>
       </div>

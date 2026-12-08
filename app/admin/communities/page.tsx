@@ -19,6 +19,7 @@ import {
 
 import VenuePicker, { type CampusVenue } from "@/components/events/VenuePicker";
 import { supabase } from "@/lib/supabase/client";
+import { DONIVERSE_NAME } from "@/lib/brand";
 
 type CommunityStatus = "draft" | "pending" | "approved" | "rejected";
 type CommunityCategory =
@@ -318,7 +319,7 @@ export default function AdminCommunitiesPage() {
             onClick={() => router.replace("/")}
             className="mt-5 min-h-12 rounded-[16px] bg-white/60 px-5 text-sm font-extrabold dark:bg-white/[0.06]"
           >
-            Back to DoniVerse
+            Back to {DONIVERSE_NAME}
           </button>
         </div>
       </main>
@@ -350,7 +351,7 @@ export default function AdminCommunitiesPage() {
           <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
             <div>
               <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.14em] text-[#397151] dark:text-[#9bedb7]">
-                <Users size={16} /> DoniVerse Communities
+                <Users size={16} /> {DONIVERSE_NAME} Communities
               </div>
               <h1 className="mt-2 text-[34px] font-black leading-none tracking-[-0.055em] sm:text-[46px]">Manage communities.</h1>
               <p className="mt-3 max-w-xl text-sm leading-6 text-black/50 dark:text-white/45">
@@ -521,7 +522,7 @@ export default function AdminCommunitiesPage() {
                 <input
                   value={form.name}
                   onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
-                  placeholder="e.g. DoniVerse Developers Club"
+                  placeholder={`e.g. ${DONIVERSE_NAME} Developers Club`}
                   className="input-shell"
                   maxLength={140}
                 />
@@ -602,7 +603,7 @@ export default function AdminCommunitiesPage() {
               <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-[18px] border border-white/60 bg-white/45 px-4 dark:border-white/10 dark:bg-white/[0.04]">
                 <div>
                   <p className="text-sm font-black">Verified community</p>
-                  <p className="mt-0.5 text-xs text-black/40 dark:text-white/35">Show students that DoniVerse has verified this listing.</p>
+                  <p className="mt-0.5 text-xs text-black/40 dark:text-white/35">Show students that {DONIVERSE_NAME} has verified this listing.</p>
                 </div>
                 <input
                   type="checkbox"

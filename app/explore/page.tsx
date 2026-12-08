@@ -31,6 +31,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 
 import { supabase } from "@/lib/supabase/client";
+import { DONIVERSE_NAME } from "@/lib/brand";
 import type { MapPlace, UserLocation } from "@/components/explore/FutaMap";
 
 const FUTA_CAMPUS_IMAGE =
@@ -136,7 +137,7 @@ function ExploreContent() {
 
       if (error) {
         console.error(error);
-        setLoadError("FUTAGO could not load campus places right now.");
+        setLoadError(`${DONIVERSE_NAME} could not load campus places right now.`);
         setLoading(false);
         return;
       }
@@ -245,7 +246,7 @@ function ExploreContent() {
               return;
             }
 
-            reject(new Error("FUTAGO could not access your location."));
+            reject(new Error(`${DONIVERSE_NAME} could not access your location.`));
           },
           { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 },
         );
@@ -267,7 +268,7 @@ function ExploreContent() {
       setUserLocation(location);
       setFocusUserRequest((value) => value + 1);
     } catch (error) {
-      setLocationError(error instanceof Error ? error.message : "FUTAGO could not access your location.");
+      setLocationError(error instanceof Error ? error.message : `${DONIVERSE_NAME} could not access your location.`);
     } finally {
       setLocationLoading(false);
     }
@@ -305,7 +306,7 @@ function ExploreContent() {
       if (!response.ok) throw new Error(data.error ?? "Walking route unavailable.");
       setWalkingRoute(data as WalkingRoute);
     } catch (error) {
-      setRouteError(error instanceof Error ? error.message : "FUTAGO could not calculate this route.");
+      setRouteError(error instanceof Error ? error.message : `${DONIVERSE_NAME} could not calculate this route.`);
     } finally {
       setRouteLoading(false);
       setLocationLoading(false);

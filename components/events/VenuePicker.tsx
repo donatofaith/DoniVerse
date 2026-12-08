@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Loader2, MapPin, Search, X } from "lucide-react";
 
 import { supabase } from "@/lib/supabase/client";
+import { DONIVERSE_NAME } from "@/lib/brand";
 
 export type CampusVenue = {
   id: number | null;
@@ -254,7 +255,7 @@ export default function VenuePicker({
 
         {selectedPlace && (
           <div className="mt-2 inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-400/10 px-3 py-1.5 text-[11px] font-black text-emerald-800 dark:text-emerald-200">
-            <Check size={13} /> Linked to DoniVerse map
+            <Check size={13} /> Linked to {DONIVERSE_NAME} map
           </div>
         )}
 
@@ -280,7 +281,7 @@ export default function VenuePicker({
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-sm font-black text-[#102017] dark:text-white">{place.name}</p>
                       <span className="rounded-full bg-black/[0.05] px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.08em] text-black/40 dark:bg-white/[0.07] dark:text-white/40">
-                        {place.source === "doniverse" ? "DoniVerse" : place.source === "campus" ? "Campus" : "Map"}
+                        {place.source === "doniverse" ? DONIVERSE_NAME : place.source === "campus" ? "Campus" : "Map"}
                       </span>
                     </div>
                     <p className="mt-0.5 line-clamp-2 text-xs text-black/42 dark:text-white/38">

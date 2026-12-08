@@ -170,7 +170,7 @@ export default function HelpPage() {
                   Important campus contacts
                 </p>
                 <h2 className="mt-1 text-[22px] font-black tracking-[-0.035em] sm:text-[26px]">
-                  Numbers every FUTARIAN should keep close.
+                  Numbers every FUTA student should keep close.
                 </h2>
                 <p className="mt-2 max-w-[760px] text-sm leading-6 text-black/50 dark:text-white/45">
                   For emergencies, security matters, welfare concerns and urgent assistance on campus.

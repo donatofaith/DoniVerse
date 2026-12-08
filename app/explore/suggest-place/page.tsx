@@ -5,6 +5,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Crosshair, Loader2, MapPin, Navigation, Search, Send, TriangleAlert } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
+import { DONIVERSE_NAME } from "@/lib/brand";
 
 const PlacePinPicker = dynamic(() => import("@/components/admin/PlacePinPicker"), {
   ssr: false,
@@ -98,7 +99,7 @@ export default function SuggestPlacePage() {
         {(error || message) && <div className={`mt-4 rounded-[18px] border px-4 py-3 text-sm font-semibold ${error ? "border-red-400/20 bg-red-400/10 text-red-700 dark:text-red-300" : "border-emerald-500/20 bg-emerald-400/10 text-emerald-800 dark:text-emerald-200"}`}>{error || message}</div>}
 
         {message ? (
-          <section className="mt-5 rounded-[30px] border border-white/60 bg-white/48 p-6 text-center backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/62"><CheckCircle2 size={34} className="mx-auto text-[#397151] dark:text-[#9bedb7]" /><h2 className="mt-4 text-2xl font-black">Thanks for improving DoniVerse.</h2><p className="mx-auto mt-2 max-w-md text-sm leading-6 text-black/50 dark:text-white/45">Approved places automatically become searchable and routable in Explore.</p><button type="button" onClick={() => router.push("/explore")} className="mt-5 min-h-12 rounded-[16px] bg-[#dff3e5]/95 px-5 text-sm font-black text-[#17462d] dark:bg-[#8ce6ad]/15 dark:text-[#a9efc1]">Back to Explore</button></section>
+          <section className="mt-5 rounded-[30px] border border-white/60 bg-white/48 p-6 text-center backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/62"><CheckCircle2 size={34} className="mx-auto text-[#397151] dark:text-[#9bedb7]" /><h2 className="mt-4 text-2xl font-black">Thanks for improving {DONIVERSE_NAME}.</h2><p className="mx-auto mt-2 max-w-md text-sm leading-6 text-black/50 dark:text-white/45">Approved places automatically become searchable and routable in Explore.</p><button type="button" onClick={() => router.push("/explore")} className="mt-5 min-h-12 rounded-[16px] bg-[#dff3e5]/95 px-5 text-sm font-black text-[#17462d] dark:bg-[#8ce6ad]/15 dark:text-[#a9efc1]">Back to Explore</button></section>
         ) : (
           <form onSubmit={submit} className="mt-5 space-y-5">
             <section className="rounded-[28px] border border-white/60 bg-white/44 p-5 backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/58 sm:p-6">

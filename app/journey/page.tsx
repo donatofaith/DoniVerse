@@ -18,6 +18,7 @@ import {
   WalletCards,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { DONIVERSE_STORAGE_KEYS } from "@/lib/brand";
 import { useEffect, useMemo, useState } from "react";
 
 type StepStatus = "not_started" | "in_progress" | "completed";
@@ -36,7 +37,6 @@ type JourneyStep = {
   note?: string;
 };
 
-const STORAGE_KEY = "futago-fresher-journey-v1";
 const FUTA_CAMPUS_IMAGE =
   "https://upload.wikimedia.org/wikipedia/commons/2/29/Federal_University_of_Technology%2C_Akure%2C_Ondo_State11.jpg";
 
@@ -180,7 +180,7 @@ export default function JourneyPage() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
-        const stored = window.localStorage.getItem(STORAGE_KEY);
+        const stored = window.localStorage.getItem(DONIVERSE_STORAGE_KEYS.fresherJourney);
         if (stored) setStatuses(JSON.parse(stored) as Record<string, StepStatus>);
       } catch {
         // Use default progress when local storage is unavailable.
@@ -194,7 +194,7 @@ export default function JourneyPage() {
   useEffect(() => {
     if (!ready) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(statuses));
+      window.localStorage.setItem(DONIVERSE_STORAGE_KEYS.fresherJourney, JSON.stringify(statuses));
     } catch {
       // Keep current-session progress if storage is unavailable.
     }

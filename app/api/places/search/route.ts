@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { DONIVERSE_NAME } from "@/lib/brand";
 
 type NominatimResult = {
   place_id: number;
@@ -73,7 +74,7 @@ async function nominatimSearch(query: string, bounded: boolean) {
 
   const response = await fetch(`${NOMINATIM_URL}?${params.toString()}`, {
     headers: {
-      "User-Agent": "FUTAGO campus companion venue search",
+      "User-Agent": `${DONIVERSE_NAME} campus companion venue search`,
       Accept: "application/json",
     },
     next: { revalidate: 3600 },

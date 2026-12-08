@@ -144,7 +144,7 @@ export default function FutaMap({
               direction="top"
               offset={[0, -24]}
               opacity={1}
-              className="futago-you-are-here-tooltip"
+              className="doniverse-you-are-here-tooltip"
             >
               You are here
             </Tooltip>
@@ -285,7 +285,7 @@ function PlaceMarker({
       <Popup
         closeButton={false}
         offset={[0, -10]}
-        className="futago-place-popup"
+        className="doniverse-place-popup"
       >
         <div className="min-w-[190px]">
           <p className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#4a8b61] dark:text-[#8ce6ad]">
@@ -327,24 +327,24 @@ function createPlaceIcon(
   verified: boolean
 ) {
   const selectedClass = selected
-    ? "futago-marker-selected"
+    ? "doniverse-marker-selected"
     : "";
 
   const verifiedClass = verified
-    ? "futago-marker-verified"
+    ? "doniverse-marker-verified"
     : "";
 
   return L.divIcon({
     className: "",
     html: `
-      <div class="futago-marker ${selectedClass} ${verifiedClass}">
+      <div class="doniverse-marker ${selectedClass} ${verifiedClass}">
         ${
           selected
-            ? '<span class="futago-marker-pulse"></span>'
+            ? '<span class="doniverse-marker-pulse"></span>'
             : ""
         }
 
-        <div class="futago-marker-pin">
+        <div class="doniverse-marker-pin">
           <svg
             viewBox="0 0 24 24"
             width="18"
@@ -371,10 +371,10 @@ function createUserIcon() {
   return L.divIcon({
     className: "",
     html: `
-      <div class="futago-user-location">
-        <span class="futago-user-location-wave"></span>
+      <div class="doniverse-user-location">
+        <span class="doniverse-user-location-wave"></span>
 
-        <span class="futago-user-location-dot">
+        <span class="doniverse-user-location-dot">
           <span></span>
         </span>
       </div>

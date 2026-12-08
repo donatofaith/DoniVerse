@@ -21,8 +21,8 @@ import {
 import { motion, useReducedMotion } from "framer-motion";
 
 import AdminAccessChip from "@/components/AdminAccessChip";
-import { FUTAGO_GUEST_KEY } from "@/components/AppAccessGate";
 import PWAInstallCard from "@/components/PWAInstallCard";
+import { DONIVERSE_NAME, DONIVERSE_STORAGE_KEYS, DONIVERSE_TAGLINE } from "@/lib/brand";
 import { supabase } from "@/lib/supabase/client";
 
 const FUTA_CAMPUS_IMAGE =
@@ -73,7 +73,6 @@ const popularPlaces = [
   },
 ];
 
-const JOURNEY_STORAGE_KEY = "futago-fresher-journey-v1";
 const JOURNEY_STEP_COUNT = 7;
 
 type HomeProfile = {
@@ -114,7 +113,7 @@ export default function HomePage() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
-        const saved = window.localStorage.getItem(JOURNEY_STORAGE_KEY);
+        const saved = window.localStorage.getItem(DONIVERSE_STORAGE_KEYS.fresherJourney);
         const statuses: unknown = saved ? JSON.parse(saved) : {};
         if (statuses && typeof statuses === "object" && !Array.isArray(statuses)) {
           setJourneyCompleted(
@@ -139,7 +138,7 @@ export default function HomePage() {
         if (!cancelled) {
           setProfile({
             fullName: "Guest",
-            department: "Explore FUTAGO as a guest",
+            department: `Explore ${DONIVERSE_NAME} as a guest`,
             level: "—",
             isGuest: true,
           });
@@ -173,7 +172,7 @@ export default function HomePage() {
         fullName:
           profileRow?.full_name ||
           session.user.user_metadata?.full_name ||
-          "FUTARIAN",
+          "there",
         department,
         level: profileRow?.level ? `${profileRow.level} Level` : "Level not set",
         isGuest: false,
@@ -204,13 +203,13 @@ export default function HomePage() {
     setProfileOpen(false);
 
     if (profile.isGuest) {
-      window.localStorage.removeItem(FUTAGO_GUEST_KEY);
+      window.localStorage.removeItem(DONIVERSE_STORAGE_KEYS.guestMode);
       router.push("/auth");
       return;
     }
 
     await supabase.auth.signOut();
-    window.localStorage.removeItem(FUTAGO_GUEST_KEY);
+    window.localStorage.removeItem(DONIVERSE_STORAGE_KEYS.guestMode);
     router.replace("/auth");
     router.refresh();
   };
@@ -236,8 +235,8 @@ export default function HomePage() {
               <GraduationCap size={21} />
             </div>
             <div>
-              <p className="text-lg font-black tracking-[-0.045em]">FUTAGO</p>
-              <p className="text-[11px] text-black/45 dark:text-white/50">Know where to go.</p>
+              <p className="text-lg font-black tracking-[-0.045em]">{DONIVERSE_NAME}</p>
+              <p className="text-[11px] text-black/45 dark:text-white/50">{DONIVERSE_TAGLINE}</p>
             </div>
           </button>
 
@@ -308,7 +307,7 @@ export default function HomePage() {
 
         <section className="relative z-10 mt-10 sm:mt-14">
           <div className="inline-flex items-center rounded-full border border-white/60 bg-white/35 px-3 py-1.5 text-sm font-semibold text-[#2d6343] shadow-sm backdrop-blur-2xl dark:border-white/10 dark:bg-white/[0.06] dark:text-[#a9efc1]">
-            {greeting}, FUTARIAN 👋
+            {greeting}, {profile.isGuest ? "there" : profile.fullName.trim().split(/\s+/)[0]} 👋
           </div>
 
           <h1 className="mt-4 max-w-[700px] text-[40px] font-black leading-[0.96] tracking-[-0.06em] text-[#102017] drop-shadow-[0_1px_0_rgba(255,255,255,0.25)] dark:text-white sm:text-[56px] md:text-[66px]">

@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 
 import { supabase } from "@/lib/supabase/client";
+import { DONIVERSE_NAME } from "@/lib/brand";
 
 type SchoolRow = {
   id: number;
@@ -102,7 +103,7 @@ export default function OnboardingPage() {
     ]);
 
     if (profileResult.error || !profileResult.data) {
-      setError("We could not load your FUTAGO profile.");
+      setError(`We could not load your ${DONIVERSE_NAME} profile.`);
       setLoading(false);
       return;
     }
@@ -208,7 +209,7 @@ export default function OnboardingPage() {
       const normalized = saveError.message.toLowerCase();
       setError(
         normalized.includes("duplicate") || normalized.includes("unique")
-          ? "That matric number is already connected to another FUTAGO account."
+          ? `That matric number is already connected to another ${DONIVERSE_NAME} account.`
           : "We could not save your profile. Please try again.",
       );
       setSaving(false);
@@ -248,7 +249,7 @@ export default function OnboardingPage() {
               <GraduationCap size={18} />
             </div>
             <div className="min-w-0 pr-1">
-              <p className="truncate text-sm font-black">FUTAGO</p>
+              <p className="truncate text-sm font-black">{DONIVERSE_NAME}</p>
               <p className="truncate text-[10px] text-black/40 dark:text-white/35">Student profile</p>
             </div>
           </div>
@@ -260,10 +261,10 @@ export default function OnboardingPage() {
               {editingExistingProfile ? "Profile" : "Student setup"}
             </p>
             <h1 className="mt-2 text-[30px] font-black leading-[0.98] tracking-[-0.055em] min-[375px]:text-[34px] sm:text-[46px]">
-              {editingExistingProfile ? "Keep your details up to date." : "Make FUTAGO yours."}
+              {editingExistingProfile ? "Keep your details up to date." : `Make ${DONIVERSE_NAME} yours.`}
             </h1>
             <p className="mt-3 max-w-xl text-sm leading-6 text-black/48 dark:text-white/42">
-              Your school, department and level help FUTAGO personalise your campus experience.
+              Your school, department and level help {DONIVERSE_NAME} personalise your campus experience.
             </p>
           </div>
 
@@ -391,7 +392,7 @@ export default function OnboardingPage() {
                       ? "Save profile"
                       : "Finish setup"}
                 </p>
-                <p className="mt-0.5 truncate text-xs opacity-60">Continue to FUTAGO</p>
+                <p className="mt-0.5 truncate text-xs opacity-60">Continue to {DONIVERSE_NAME}</p>
               </div>
               {saving ? <Loader2 size={18} className="shrink-0 animate-spin" /> : <ArrowRight size={18} className="shrink-0" />}
             </button>

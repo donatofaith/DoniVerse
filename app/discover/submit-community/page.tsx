@@ -15,6 +15,7 @@ import {
 
 import VenuePicker, { type CampusVenue } from "@/components/events/VenuePicker";
 import { supabase } from "@/lib/supabase/client";
+import { DONIVERSE_NAME } from "@/lib/brand";
 
 type CommunityCategory =
   | "faith"
@@ -214,7 +215,7 @@ export default function SubmitCommunityPage() {
           </div>
           <h1 className="mt-5 text-3xl font-black tracking-[-0.05em]">Community submitted.</h1>
           <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-black/50 dark:text-white/45">
-            DoniVerse will review it before it appears publicly in Discover.
+            {DONIVERSE_NAME} will review it before it appears publicly in Discover.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
             <button type="button" onClick={() => setSubmitted(false)} className="min-h-12 rounded-[16px] border border-white/65 bg-white/55 px-5 text-sm font-black text-[#214f34] dark:border-white/10 dark:bg-white/[0.06] dark:text-white">
@@ -247,7 +248,7 @@ export default function SubmitCommunityPage() {
               <Users size={22} />
             </div>
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.13em] text-[#397151] dark:text-[#9bedb7]">DoniVerse Communities</p>
+              <p className="text-xs font-black uppercase tracking-[0.13em] text-[#397151] dark:text-[#9bedb7]">{DONIVERSE_NAME} Communities</p>
               <h1 className="mt-1 text-[34px] font-black leading-none tracking-[-0.055em] sm:text-[44px]">Add your community.</h1>
               <p className="mt-3 max-w-xl text-sm leading-6 text-black/50 dark:text-white/45">
                 Help students find your club, fellowship, association, team or campus group. Submissions stay pending until reviewed.

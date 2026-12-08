@@ -1,4 +1,4 @@
--- FUTAGO current FUTA academic structure seed
+-- Current FUTA academic structure seed
 -- Checked against current official FUTA school pages in September 2026.
 -- Safe to run more than once.
 
@@ -22,7 +22,7 @@ on conflict (short_name) do update
 set name = excluded.name,
     slug = excluded.slug;
 
--- Remove superseded entries previously seeded by FUTAGO.
+-- Remove superseded entries from earlier seed runs.
 delete from public.departments
 where school_id = (select id from public.schools where short_name = 'SLIT')
   and name in ('Transport Management Technology', 'Library Management Technology');
@@ -203,6 +203,6 @@ set short_name = excluded.short_name,
 
 -- SBCS and SCS remain valid FUTA schools inside the College of Health Sciences,
 -- but FUTA's current public school pages do not publish a department list for them.
--- FUTAGO therefore does not invent department choices for those schools.
+-- The seed does not invent department choices for those schools.
 
 commit;

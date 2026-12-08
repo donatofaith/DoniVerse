@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Download, Share2, Smartphone, X } from "lucide-react";
+import { DONIVERSE_NAME } from "@/lib/brand";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -96,10 +97,10 @@ export default function PWAInstallCard() {
         </div>
         <div>
           <p className="text-xs font-black uppercase tracking-[0.13em] text-[#397151] dark:text-[#9bedb7]">
-            DoniVerse on your phone
+            {DONIVERSE_NAME} on your phone
           </p>
           <h2 className="mt-1 text-xl font-black tracking-[-0.04em]">
-            Add DoniVerse to your home screen.
+            Add {DONIVERSE_NAME} to your home screen.
           </h2>
           <p className="mt-2 max-w-xl text-sm leading-6 text-black/50 dark:text-white/45">
             Open it like an app without searching for the website every time.
@@ -125,7 +126,7 @@ export default function PWAInstallCard() {
         className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-[#174d31] px-5 text-sm font-black text-white shadow-[0_14px_35px_rgba(23,77,49,0.18)] dark:bg-[#9bedb7] dark:text-[#12351f] sm:w-auto"
       >
         {isIOS ? <Share2 size={17} /> : <Download size={17} />}
-        {isIOS ? "How to install" : "Install DoniVerse"}
+        {isIOS ? "How to install" : `Install ${DONIVERSE_NAME}`}
       </button>
     </section>
   );

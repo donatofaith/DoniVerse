@@ -16,7 +16,7 @@ import {
   UserRound,
 } from "lucide-react";
 
-import { FUTAGO_GUEST_KEY } from "@/components/AppAccessGate";
+import { DONIVERSE_NAME, DONIVERSE_STORAGE_KEYS, DONIVERSE_TAGLINE } from "@/lib/brand";
 import { supabase } from "@/lib/supabase/client";
 
 type AuthMode = "signup" | "signin";
@@ -68,7 +68,7 @@ export default function AuthPage() {
 
   const continueAsGuest = () => {
     if (loading) return;
-    window.localStorage.setItem(FUTAGO_GUEST_KEY, "1");
+    window.localStorage.setItem(DONIVERSE_STORAGE_KEYS.guestMode, "1");
     router.replace("/");
   };
 
@@ -86,7 +86,7 @@ export default function AuthPage() {
   };
 
   const goAfterSignIn = async (userId: string) => {
-    window.localStorage.removeItem(FUTAGO_GUEST_KEY);
+    window.localStorage.removeItem(DONIVERSE_STORAGE_KEYS.guestMode);
 
     const { data: profile } = await supabase
       .from("profiles")
@@ -235,8 +235,8 @@ export default function AuthPage() {
                   <GraduationCap size={22} />
                 </div>
                 <div>
-                  <p className="text-xl font-black tracking-[-0.045em]">FUTAGO</p>
-                  <p className="text-[11px] text-white/55">Know where to go.</p>
+                  <p className="text-xl font-black tracking-[-0.045em]">{DONIVERSE_NAME}</p>
+                  <p className="text-[11px] text-white/55">{DONIVERSE_TAGLINE}</p>
                 </div>
               </div>
 
@@ -254,7 +254,7 @@ export default function AuthPage() {
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#a0efbb]">Your campus companion</p>
               <h1 className="mt-4 max-w-[620px] text-[43px] font-black leading-[0.94] tracking-[-0.06em] sm:text-[58px] lg:text-[72px]">
                 Welcome to
-                <span className="block text-[#a0efbb]">FUTAGO.</span>
+                <span className="block text-[#a0efbb]">{DONIVERSE_NAME}.</span>
               </h1>
               <p className="mt-5 max-w-md text-sm leading-6 text-white/62 sm:text-[15px]">
                 Find your way around campus, follow your student journey and stay connected to campus life.
@@ -388,7 +388,7 @@ function AuthView({
         {mode === "signup" ? "Create your account" : "Welcome back"}
       </p>
       <h2 className="mt-2 text-[30px] font-black tracking-[-0.05em] sm:text-[36px]">
-        {mode === "signup" ? "Make FUTAGO yours." : "Sign in to FUTAGO."}
+        {mode === "signup" ? `Make ${DONIVERSE_NAME} yours.` : `Sign in to ${DONIVERSE_NAME}.`}
       </h2>
       <p className="mt-2 max-w-md text-sm leading-6 text-white/50">
         {mode === "signup"

@@ -16,6 +16,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import { supabase } from "@/lib/supabase/client";
+import { DONIVERSE_NAME } from "@/lib/brand";
 
 type StoredItem = {
   id: string | number;
@@ -127,7 +128,7 @@ export default function MyCampusPage() {
           <div className="flex items-start justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/55 px-3 py-1.5 text-xs font-black text-[#2f6e48] backdrop-blur-xl dark:border-white/[0.08] dark:bg-white/[0.05] dark:text-[#9ae9b6]">
-                <Sparkles size={14} /> Your DoniVerse
+                <Sparkles size={14} /> Your {DONIVERSE_NAME}
               </div>
               <h1 className="mt-4 text-[34px] font-black leading-none tracking-[-0.055em] sm:text-[48px]">My Campus</h1>
               <p className="mt-3 max-w-xl text-sm leading-6 text-black/50 dark:text-white/48 sm:text-base">
@@ -241,7 +242,7 @@ export default function MyCampusPage() {
           {!signedIn && ready ? (
             <div className="mt-4 rounded-[20px] border border-[#d8e6dc] bg-[#f5faf6]/80 p-4 dark:border-white/[0.07] dark:bg-white/[0.035]">
               <p className="text-sm font-black">Sign in to track submissions</p>
-              <p className="mt-1 text-xs leading-5 text-black/45 dark:text-white/42">Guest mode can still use DoniVerse, but submission history belongs to your account.</p>
+              <p className="mt-1 text-xs leading-5 text-black/45 dark:text-white/42">Guest mode can still use {DONIVERSE_NAME}, but submission history belongs to your account.</p>
               <button type="button" onClick={() => router.push("/auth")} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-full bg-[#174d31] px-4 text-xs font-black text-white">Sign in <ArrowRight size={14} /></button>
             </div>
           ) : (

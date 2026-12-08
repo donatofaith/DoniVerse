@@ -1,10 +1,11 @@
 import type { MetadataRoute } from "next";
+import { DONIVERSE_NAME, DONIVERSE_TAGLINE } from "@/lib/brand";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "DoniVerse",
-    short_name: "DoniVerse",
-    description: "Your whole campus world, in one place.",
+    name: DONIVERSE_NAME,
+    short_name: DONIVERSE_NAME,
+    description: DONIVERSE_TAGLINE,
     start_url: "/",
     scope: "/",
     display: "standalone",

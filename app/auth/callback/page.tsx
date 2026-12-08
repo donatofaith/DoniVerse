@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CheckCircle2, Loader2 } from "lucide-react";
 
-import { FUTAGO_GUEST_KEY } from "@/components/AppAccessGate";
+import { DONIVERSE_STORAGE_KEYS } from "@/lib/brand";
 import { supabase } from "@/lib/supabase/client";
 
 export default function AuthCallbackPage() {
@@ -42,7 +42,7 @@ export default function AuthCallbackPage() {
           throw new Error("We could not complete email confirmation. Please request a new confirmation email and try again.");
         }
 
-        window.localStorage.removeItem(FUTAGO_GUEST_KEY);
+        window.localStorage.removeItem(DONIVERSE_STORAGE_KEYS.guestMode);
 
         const { data: profile } = await supabase
           .from("profiles")

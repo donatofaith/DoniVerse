@@ -1,4 +1,4 @@
--- FUTAGO event venue map link
+-- DoniVerse event venue map link
 -- Run after supabase/discover.sql.
 -- Safe to run more than once.
 

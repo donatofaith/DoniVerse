@@ -1,4 +1,4 @@
--- FUTAGO event moderation fields
+-- DoniVerse event moderation fields
 -- Run after supabase/discover.sql and supabase/admin-foundation.sql.
 -- Safe to run more than once.
 

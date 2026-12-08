@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 
 import { supabase } from "@/lib/supabase/client";
+import { DONIVERSE_NAME } from "@/lib/brand";
 
 const PlacePinPicker = dynamic(() => import("@/components/admin/PlacePinPicker"), {
   ssr: false,
@@ -311,7 +312,7 @@ export default function AdminPlacesPage() {
       } else {
         const { error: insertError } = await supabase.from("places").insert({ ...payload, created_by: userId });
         if (insertError) throw insertError;
-        setMessage("Place added to DoniVerse.");
+        setMessage(`Place added to ${DONIVERSE_NAME}.`);
       }
 
       setFormOpen(false);
@@ -373,7 +374,7 @@ export default function AdminPlacesPage() {
       <main className="flex min-h-[100dvh] items-center justify-center bg-transparent px-5 text-[#102017] dark:text-white">
         <div className="rounded-[26px] border border-white/60 bg-white/55 px-7 py-6 text-center shadow-xl backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/70">
           <Loader2 className="mx-auto animate-spin" size={22} />
-          <p className="mt-3 text-sm font-bold">Opening DoniVerse Places...</p>
+          <p className="mt-3 text-sm font-bold">Opening {DONIVERSE_NAME} Places...</p>
         </div>
       </main>
     );
@@ -385,9 +386,9 @@ export default function AdminPlacesPage() {
         <div className="w-full max-w-md rounded-[30px] border border-white/60 bg-white/55 p-6 text-center shadow-xl backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/72">
           <ShieldCheck className="mx-auto text-[#397151] dark:text-[#9bedb7]" size={30} />
           <h1 className="mt-4 text-2xl font-black">Admin access required</h1>
-          <p className="mt-2 text-sm text-black/50 dark:text-white/45">Only DoniVerse administrators can manage campus places.</p>
+          <p className="mt-2 text-sm text-black/50 dark:text-white/45">Only {DONIVERSE_NAME} administrators can manage campus places.</p>
           <button onClick={() => router.replace("/")} className="mt-5 min-h-12 rounded-[16px] bg-white/60 px-5 text-sm font-extrabold dark:bg-white/[0.08]">
-            Back to DoniVerse
+            Back to {DONIVERSE_NAME}
           </button>
         </div>
       </main>
@@ -419,7 +420,7 @@ export default function AdminPlacesPage() {
         <section className="mt-6 rounded-[32px] border border-white/60 bg-white/46 p-5 shadow-[0_26px_80px_rgba(16,46,28,0.10)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/62 sm:p-7">
           <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.14em] text-[#397151] dark:text-[#9bedb7]">DoniVerse Places</p>
+              <p className="text-xs font-black uppercase tracking-[0.14em] text-[#397151] dark:text-[#9bedb7]">{DONIVERSE_NAME} Places</p>
               <h1 className="mt-2 text-[36px] font-black leading-none tracking-[-0.055em] sm:text-[48px]">Build the campus map.</h1>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-black/50 dark:text-white/45">
                 Add permanent campus locations, correct their map pins and store the names students actually use.
@@ -514,7 +515,7 @@ export default function AdminPlacesPage() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-black uppercase tracking-[0.13em] text-[#397151] dark:text-[#9bedb7]">{form.id ? "Edit place" : "New place"}</p>
-                <h2 className="mt-1 text-2xl font-black tracking-[-0.04em]">{form.id ? form.name : "Add to DoniVerse"}</h2>
+                <h2 className="mt-1 text-2xl font-black tracking-[-0.04em]">{form.id ? form.name : `Add to ${DONIVERSE_NAME}`}</h2>
               </div>
               <button type="button" onClick={() => setFormOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/[0.05] dark:bg-white/[0.06]" aria-label="Close">
                 <X size={17} />
@@ -600,7 +601,7 @@ export default function AdminPlacesPage() {
 
               <button type="submit" disabled={saving} className="flex min-h-[58px] w-full items-center justify-center gap-2 rounded-[18px] bg-[#dff3e5] text-sm font-black text-[#17462d] shadow-sm disabled:opacity-60 dark:bg-[#8ce6ad]/15 dark:text-[#a9efc1]">
                 {saving ? <Loader2 size={18} className="animate-spin" /> : <MapPin size={18} />}
-                {saving ? "Saving..." : form.id ? "Save changes" : "Add place to DoniVerse"}
+                {saving ? "Saving..." : form.id ? "Save changes" : `Add place to ${DONIVERSE_NAME}`}
               </button>
             </form>
           </div>

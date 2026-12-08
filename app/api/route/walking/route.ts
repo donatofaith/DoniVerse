@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { DONIVERSE_NAME } from "@/lib/brand";
 
 type RouteRequestBody = {
   startLat?: number;
@@ -66,7 +67,7 @@ export async function POST(request: NextRequest) {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-Client-Id": "futago",
+          "X-Client-Id": DONIVERSE_NAME.toLowerCase(),
         },
         body: JSON.stringify({
           locations: [
@@ -172,7 +173,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error:
-          "FUTAGO could not calculate the walking route right now.",
+          `${DONIVERSE_NAME} could not calculate the walking route right now.`,
       },
       {
         status: 500,

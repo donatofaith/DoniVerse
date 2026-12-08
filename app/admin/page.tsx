@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { supabase } from "@/lib/supabase/client";
+import { DONIVERSE_NAME } from "@/lib/brand";
 
 type AdminRole = "admin" | "super_admin";
 
@@ -77,7 +78,7 @@ export default function AdminPage() {
     setRole(adminRow.role as AdminRole);
 
     const { data: adminList, error: listError } = await supabase.rpc(
-      "list_futago_admins",
+      "list_doniverse_admins",
     );
 
     if (listError) {
@@ -101,7 +102,7 @@ export default function AdminPage() {
 
     const cleanedEmail = email.trim().toLowerCase();
     if (!cleanedEmail) {
-      setError("Enter the email address of a registered FUTAGO user.");
+      setError(`Enter the email address of a registered ${DONIVERSE_NAME} user.`);
       return;
     }
 
@@ -158,7 +159,7 @@ export default function AdminPage() {
     setError("");
     setMessage("");
 
-    const { error: removeError } = await supabase.rpc("remove_futago_admin", {
+    const { error: removeError } = await supabase.rpc("remove_doniverse_admin", {
       target_user_id: admin.user_id,
     });
 
@@ -178,7 +179,7 @@ export default function AdminPage() {
       <main className="flex min-h-[100dvh] items-center justify-center bg-transparent px-5 text-[#102017] dark:text-white">
         <div className="rounded-[26px] border border-white/60 bg-white/55 px-7 py-6 text-center shadow-xl backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/70">
           <Loader2 className="mx-auto animate-spin" size={22} />
-          <p className="mt-3 text-sm font-bold">Opening FUTAGO Admin...</p>
+          <p className="mt-3 text-sm font-bold">Opening {DONIVERSE_NAME} Admin...</p>
         </div>
       </main>
     );
@@ -190,9 +191,9 @@ export default function AdminPage() {
         <div className="w-full max-w-md rounded-[30px] border border-white/60 bg-white/55 p-6 text-center shadow-[0_24px_70px_rgba(16,46,28,0.12)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/72">
           <ShieldCheck className="mx-auto text-[#397151] dark:text-[#9bedb7]" size={30} />
           <h1 className="mt-4 text-2xl font-black tracking-[-0.04em]">Admin access required</h1>
-          <p className="mt-2 text-sm leading-6 text-black/50 dark:text-white/45">This area is only available to FUTAGO administrators.</p>
+          <p className="mt-2 text-sm leading-6 text-black/50 dark:text-white/45">This area is only available to {DONIVERSE_NAME} administrators.</p>
           <button type="button" onClick={() => router.replace("/")} className="mt-5 min-h-12 rounded-[16px] border border-white/65 bg-white/55 px-5 text-sm font-extrabold text-[#214f34] dark:border-white/10 dark:bg-white/[0.06] dark:text-white">
-            Back to FUTAGO
+            Back to {DONIVERSE_NAME}
           </button>
         </div>
       </main>
@@ -216,9 +217,9 @@ export default function AdminPage() {
           <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
             <div>
               <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.14em] text-[#397151] dark:text-[#9bedb7]">
-                <ShieldCheck size={16} /> FUTAGO Admin
+                <ShieldCheck size={16} /> {DONIVERSE_NAME} Admin
               </div>
-              <h1 className="mt-2 text-[34px] font-black leading-none tracking-[-0.055em] sm:text-[46px]">Manage FUTAGO.</h1>
+              <h1 className="mt-2 text-[34px] font-black leading-none tracking-[-0.055em] sm:text-[46px]">Manage {DONIVERSE_NAME}.</h1>
               <p className="mt-3 max-w-xl text-sm leading-6 text-black/50 dark:text-white/45">Manage campus content and trusted administrators from one place.</p>
             </div>
 
@@ -259,7 +260,7 @@ export default function AdminPage() {
               </div>
               <div>
                 <h2 className="text-lg font-black tracking-[-0.03em]">Add an admin</h2>
-                <p className="text-xs text-black/42 dark:text-white/38">They must already have a FUTAGO account.</p>
+                <p className="text-xs text-black/42 dark:text-white/38">They must already have a {DONIVERSE_NAME} account.</p>
               </div>
             </div>
 
