@@ -11,6 +11,7 @@ import {
   Navigation,
   UserRound,
 } from "lucide-react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -39,6 +40,7 @@ export default function EventDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const [event, setEvent] = useState<EventDetail | null>(null);
+  const [venueSlug, setVenueSlug] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -63,8 +65,19 @@ export default function EventDetailPage() {
       if (loadError || !data) {
         setError("This event is unavailable or has not been approved yet.");
         setEvent(null);
+        setVenueSlug(null);
       } else {
         setEvent(data as EventDetail);
+        if (data.venue_place_id) {
+          const { data: place } = await supabase
+            .from("places")
+            .select("slug")
+            .eq("id", data.venue_place_id)
+            .maybeSingle();
+          if (!cancelled) setVenueSlug(place?.slug ?? null);
+        } else {
+          setVenueSlug(null);
+        }
       }
 
       setLoading(false);
@@ -214,14 +227,13 @@ export default function EventDetailPage() {
                 </a>
               )}
 
-              {event.venue_place_id && (
-                <button
-                  type="button"
-                  onClick={() => router.push("/explore")}
+              {venueSlug && (
+                <Link
+                  href={`/explore?place=${encodeURIComponent(venueSlug)}`}
                   className="flex min-h-14 items-center justify-center gap-2 rounded-[18px] border border-white/65 bg-white/52 px-5 text-sm font-black text-[#214f34] backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.06] dark:text-white sm:col-span-2"
                 >
                   <Navigation size={17} /> Open campus map
-                </button>
+                </Link>
               )}
             </div>
 

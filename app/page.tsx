@@ -7,10 +7,8 @@ import {
   BookOpenCheck,
   Building2,
   ChevronRight,
-  Compass,
   GraduationCap,
   HeartHandshake,
-  Home,
   Library,
   LogIn,
   LogOut,
@@ -18,7 +16,6 @@ import {
   Navigation,
   Search,
   ShieldPlus,
-  Sparkles,
   UserRound,
 } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
@@ -76,13 +73,8 @@ const popularPlaces = [
   },
 ];
 
-const navItems = [
-  { label: "Home", icon: Home, href: "/", active: true },
-  { label: "Explore", icon: Compass, href: "/explore" },
-  { label: "Journey", icon: BookOpenCheck, href: "/journey" },
-  { label: "Discover", icon: Sparkles, href: "/discover" },
-  { label: "Help", icon: HeartHandshake, href: "/help" },
-];
+const JOURNEY_STORAGE_KEY = "futago-fresher-journey-v1";
+const JOURNEY_STEP_COUNT = 7;
 
 type HomeProfile = {
   fullName: string;
@@ -103,6 +95,7 @@ export default function HomePage() {
   const profileRef = useRef<HTMLDivElement>(null);
 
   const [greeting, setGreeting] = useState("Good day");
+  const [journeyCompleted, setJourneyCompleted] = useState(0);
   const [profileOpen, setProfileOpen] = useState(false);
   const [profile, setProfile] = useState<HomeProfile>({
     fullName: "Guest",
@@ -116,6 +109,23 @@ export default function HomePage() {
     updateGreeting();
     const timer = window.setInterval(updateGreeting, 60_000);
     return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = window.localStorage.getItem(JOURNEY_STORAGE_KEY);
+        const statuses: unknown = saved ? JSON.parse(saved) : {};
+        if (statuses && typeof statuses === "object" && !Array.isArray(statuses)) {
+          setJourneyCompleted(
+            Object.values(statuses).filter((status) => status === "completed").length,
+          );
+        }
+      } catch {
+        setJourneyCompleted(0);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -403,7 +413,7 @@ export default function HomePage() {
                 <div className="flex items-end justify-between">
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-black/35 dark:text-white/30">Current progress</p>
-                    <p className="mt-1 text-2xl font-black tracking-[-0.04em]">3<span className="text-base font-bold text-black/25 dark:text-white/25">/8</span></p>
+                    <p className="mt-1 text-2xl font-black tracking-[-0.04em]">{journeyCompleted}<span className="text-base font-bold text-black/25 dark:text-white/25">/{JOURNEY_STEP_COUNT}</span></p>
                   </div>
                   <div className="flex h-11 w-11 items-center justify-center rounded-full border border-white/70 bg-white/50 text-[#2f6847] backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.06] dark:text-[#a9efc1]">
                     <ChevronRight size={18} />
@@ -411,7 +421,7 @@ export default function HomePage() {
                 </div>
 
                 <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/45 dark:bg-white/[0.08]">
-                  <div className="h-full w-[37.5%] rounded-full bg-[#5f9d76] dark:bg-[#91eab0]" />
+                  <div className="h-full rounded-full bg-[#5f9d76] dark:bg-[#91eab0]" style={{ width: `${(journeyCompleted / JOURNEY_STEP_COUNT) * 100}%` }} />
                 </div>
               </div>
             </div>
@@ -446,7 +456,9 @@ export default function HomePage() {
           </div>
         </section>
 
-        <PWAInstallCard />\n\n        <section className="relative z-10 mt-9">
+        <PWAInstallCard />
+
+        <section className="relative z-10 mt-9">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#47795a] dark:text-[#a9efc1]">Around campus</p>
@@ -482,7 +494,6 @@ export default function HomePage() {
         </section>
       </div>
 
-      <BottomNavigation onNavigate={(href) => router.push(href)} />
     </main>
   );
 }
@@ -540,36 +551,6 @@ function ExploreAnimation({ reduceMotion }: { reduceMotion: boolean }) {
 
       <div className="absolute right-[8%] top-[14%] flex h-12 w-12 items-center justify-center rounded-full border border-white/70 bg-white/50 text-[#427857] shadow-lg backdrop-blur-2xl dark:border-white/12 dark:bg-white/[0.07] dark:text-[#a9efc1]">
         <MapPin size={20} />
-      </div>
-    </div>
-  );
-}
-
-function BottomNavigation({ onNavigate }: { onNavigate: (href: string) => void }) {
-  return (
-    <div className="fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-0 right-0 z-50 px-3 sm:bottom-5">
-      <div className="mx-auto max-w-[620px]">
-        <nav className="relative flex h-[72px] items-center justify-around overflow-hidden rounded-[25px] border border-white/70 bg-white/48 px-2 shadow-[0_20px_60px_rgba(16,42,27,0.18)] backdrop-blur-3xl dark:border-white/12 dark:bg-[#0b1410]/72">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.label}
-                type="button"
-                onClick={() => onNavigate(item.href)}
-                className="relative z-10 flex min-w-0 flex-1 flex-col items-center justify-center gap-1"
-              >
-                {item.active && <div className="absolute inset-x-1 -inset-y-2 rounded-[18px] border border-white/60 bg-white/45 backdrop-blur-xl dark:border-white/8 dark:bg-white/[0.06]" />}
-                <div className={`relative z-10 ${item.active ? "text-[#2f6947] dark:text-[#a9efc1]" : "text-black/38 dark:text-white/38"}`}>
-                  <Icon size={19} />
-                </div>
-                <span className={`relative z-10 text-[10px] font-bold ${item.active ? "text-[#2f6947] dark:text-[#a9efc1]" : "text-black/38 dark:text-white/38"}`}>
-                  {item.label}
-                </span>
-              </button>
-            );
-          })}
-        </nav>
       </div>
     </div>
   );

@@ -20,6 +20,7 @@ import { supabase } from "@/lib/supabase/client";
 type View = "events" | "communities";
 type LoadState = "loading" | "ready" | "unavailable";
 type CommunityCategory = "all" | "faith" | "academic" | "tech" | "creative" | "volunteering" | "student" | "sports" | "other";
+const DISCOVER_PAGE_SIZE = 30;
 
 type EventRecord = {
   id: string;
@@ -70,20 +71,30 @@ export default function DiscoverPage() {
   const [communities, setCommunities] = useState<CommunityRecord[]>([]);
   const [eventState, setEventState] = useState<LoadState>("loading");
   const [communityState, setCommunityState] = useState<LoadState>("loading");
+  const [eventsHaveMore, setEventsHaveMore] = useState(false);
+  const [communitiesHaveMore, setCommunitiesHaveMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [pageError, setPageError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
 
     async function loadDiscover() {
+      const now = new Date().toISOString();
       const [eventsResult, communitiesResult] = await Promise.all([
         supabase
           .from("events")
           .select("id,title,description,event_type,starts_at,ends_at,venue_name,organizer_name,official_url,image_url,is_featured")
-          .order("starts_at", { ascending: true }),
+          .eq("status", "approved")
+          .or(`starts_at.gte.${now},ends_at.gte.${now}`)
+          .order("starts_at", { ascending: true })
+          .range(0, DISCOVER_PAGE_SIZE - 1),
         supabase
           .from("communities")
           .select("id,name,category,description,location_name,contact_url,official_url,image_url,is_verified")
-          .order("name", { ascending: true }),
+          .eq("status", "approved")
+          .order("name", { ascending: true })
+          .range(0, DISCOVER_PAGE_SIZE - 1),
       ]);
 
       if (cancelled) return;
@@ -92,7 +103,9 @@ export default function DiscoverPage() {
         setEvents([]);
         setEventState("unavailable");
       } else {
-        setEvents((eventsResult.data ?? []) as EventRecord[]);
+        const rows = (eventsResult.data ?? []) as EventRecord[];
+        setEvents(rows.slice(0, DISCOVER_PAGE_SIZE));
+        setEventsHaveMore(rows.length === DISCOVER_PAGE_SIZE);
         setEventState("ready");
       }
 
@@ -100,7 +113,9 @@ export default function DiscoverPage() {
         setCommunities([]);
         setCommunityState("unavailable");
       } else {
-        setCommunities((communitiesResult.data ?? []) as CommunityRecord[]);
+        const rows = (communitiesResult.data ?? []) as CommunityRecord[];
+        setCommunities(rows.slice(0, DISCOVER_PAGE_SIZE));
+        setCommunitiesHaveMore(rows.length === DISCOVER_PAGE_SIZE);
         setCommunityState("ready");
       }
     }
@@ -110,6 +125,44 @@ export default function DiscoverPage() {
       cancelled = true;
     };
   }, []);
+
+  const loadMore = async (kind: View) => {
+    setLoadingMore(true);
+    setPageError("");
+    const offset = kind === "events" ? events.length : communities.length;
+    let error: { message: string } | null = null;
+    if (kind === "events") {
+      const now = new Date().toISOString();
+      const result = await supabase
+        .from("events")
+        .select("id,title,description,event_type,starts_at,ends_at,venue_name,organizer_name,official_url,image_url,is_featured")
+        .eq("status", "approved")
+        .or(`starts_at.gte.${now},ends_at.gte.${now}`)
+        .order("starts_at", { ascending: true })
+        .range(offset, offset + DISCOVER_PAGE_SIZE - 1);
+      error = result.error;
+      if (!error) {
+        const rows = (result.data ?? []) as EventRecord[];
+        setEvents((current) => [...current, ...rows]);
+        setEventsHaveMore(rows.length === DISCOVER_PAGE_SIZE);
+      }
+    } else {
+      const result = await supabase
+        .from("communities")
+        .select("id,name,category,description,location_name,contact_url,official_url,image_url,is_verified")
+        .eq("status", "approved")
+        .order("name", { ascending: true })
+        .range(offset, offset + DISCOVER_PAGE_SIZE - 1);
+      error = result.error;
+      if (!error) {
+        const rows = (result.data ?? []) as CommunityRecord[];
+        setCommunities((current) => [...current, ...rows]);
+        setCommunitiesHaveMore(rows.length === DISCOVER_PAGE_SIZE);
+      }
+    }
+    if (error) setPageError("We couldn't load more results. Check your connection and try again.");
+    setLoadingMore(false);
+  };
 
   const eventGroups = useMemo(() => {
     const now = new Date();
@@ -221,6 +274,14 @@ export default function DiscoverPage() {
             )}
           </section>
         )}
+        {((view === "events" && eventsHaveMore) || (view === "communities" && communitiesHaveMore)) && (
+          <div className="mt-5 text-center">
+            <button type="button" onClick={() => void loadMore(view)} disabled={loadingMore} className="min-h-12 rounded-2xl border border-white/60 bg-white/50 px-6 text-sm font-bold disabled:opacity-60 dark:border-white/[0.08] dark:bg-white/[0.05]">
+              {loadingMore ? "Loading…" : "Load more"}
+            </button>
+          </div>
+        )}
+        {pageError && <p role="status" className="mt-3 text-center text-sm text-amber-900 dark:text-amber-200">{pageError}</p>}
       </div>
     </main>
   );

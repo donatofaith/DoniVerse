@@ -4,11 +4,9 @@ import {
   ArrowRight,
   Bookmark,
   BookOpenCheck,
-  Building2,
   Clock3,
   Compass,
   GraduationCap,
-  Heart,
   MapPin,
   Send,
   Sparkles,
@@ -59,6 +57,7 @@ export default function MyCampusPage() {
   const [savedEvents, setSavedEvents] = useState<StoredItem[]>([]);
   const [joinedCommunities, setJoinedCommunities] = useState<StoredItem[]>([]);
   const [recentActivity, setRecentActivity] = useState<StoredItem[]>([]);
+  const [submissionError, setSubmissionError] = useState("");
   const [submissions, setSubmissions] = useState<SubmissionSummary>({
     places: 0,
     events: 0,
@@ -85,7 +84,7 @@ export default function MyCampusPage() {
           supabase
             .from("place_suggestions")
             .select("id", { count: "exact", head: true })
-            .eq("submitted_by", user.id),
+            .eq("created_by", user.id),
           supabase
             .from("events")
             .select("id", { count: "exact", head: true })
@@ -97,6 +96,8 @@ export default function MyCampusPage() {
         ]);
 
         if (!cancelled) {
+          const failed = [placeResult, eventResult, communityResult].some((result) => result.error);
+          setSubmissionError(failed ? "We couldn't load all your submission totals. Try again when your connection is stable." : "");
           setSubmissions({
             places: placeResult.count ?? 0,
             events: eventResult.count ?? 0,
@@ -169,6 +170,12 @@ export default function MyCampusPage() {
             onClick={() => router.push("/discover")}
           />
         </section>
+
+        {submissionError && (
+          <p role="status" className="mt-3 rounded-2xl border border-amber-500/15 bg-amber-400/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-200">
+            {submissionError}
+          </p>
+        )}
 
         <section className="mt-5 grid gap-4 lg:grid-cols-[1.08fr_.92fr]">
           <div className="rounded-[28px] border border-white/60 bg-white/42 p-5 shadow-[0_20px_60px_rgba(16,46,28,0.08)] backdrop-blur-3xl dark:border-white/[0.08] dark:bg-white/[0.04] sm:p-6">

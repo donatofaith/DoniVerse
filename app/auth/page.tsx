@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -24,7 +24,6 @@ type ViewMode = "auth" | "forgot" | "confirm";
 
 const FUTA_CAMPUS_IMAGE =
   "https://upload.wikimedia.org/wikipedia/commons/2/29/Federal_University_of_Technology%2C_Akure%2C_Ondo_State11.jpg";
-const FUTA_CAMPUS_VIDEO = "/futago-auth-campus.mp4";
 const RESEND_COOLDOWN_SECONDS = 60;
 
 function confirmationRedirectUrl() {
@@ -33,7 +32,6 @@ function confirmationRedirectUrl() {
 
 export default function AuthPage() {
   const router = useRouter();
-  const videoRef = useRef<HTMLVideoElement>(null);
   const [mode, setMode] = useState<AuthMode>("signup");
   const [viewMode, setViewMode] = useState<ViewMode>("auth");
   const [fullName, setFullName] = useState("");
@@ -44,25 +42,7 @@ export default function AuthPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [videoReady, setVideoReady] = useState(false);
   const [resendSeconds, setResendSeconds] = useState(0);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-
-    video.muted = true;
-    const tryPlay = () => {
-      void video.play().catch(() => {
-        // The poster image remains visible if autoplay is unavailable.
-      });
-    };
-
-    if (video.readyState >= 2) tryPlay();
-    else video.addEventListener("canplay", tryPlay, { once: true });
-
-    return () => video.removeEventListener("canplay", tryPlay);
-  }, []);
 
   useEffect(() => {
     if (resendSeconds <= 0) return;
@@ -245,21 +225,6 @@ export default function AuthPage() {
           style={{ backgroundImage: `url(${FUTA_CAMPUS_IMAGE})` }}
           aria-hidden="true"
         />
-        <video
-          ref={videoRef}
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${videoReady ? "opacity-100" : "opacity-0"}`}
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          poster={FUTA_CAMPUS_IMAGE}
-          onCanPlay={() => setVideoReady(true)}
-          onPlaying={() => setVideoReady(true)}
-          aria-hidden="true"
-        >
-          <source src={FUTA_CAMPUS_VIDEO} type="video/mp4" />
-        </video>
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(5,15,10,0.22)_0%,rgba(5,15,10,0.46)_40%,rgba(5,15,10,0.90)_100%)]" aria-hidden="true" />
 
         <div className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-[1220px] flex-col px-4 pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(16px,env(safe-area-inset-top))] sm:px-6 lg:grid lg:grid-cols-[1.05fr_.95fr] lg:gap-12 lg:px-10">

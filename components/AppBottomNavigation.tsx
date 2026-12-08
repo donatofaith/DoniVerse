@@ -7,7 +7,8 @@ import {
   Sparkles,
   UserRound,
 } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 const navItems = [
   { label: "Home", icon: Home, href: "/" },
@@ -17,21 +18,8 @@ const navItems = [
   { label: "Help", icon: HeartHandshake, href: "/help" },
 ];
 
-const supportedPaths = new Set([
-  "/explore",
-  "/my-campus",
-  "/journey",
-  "/discover",
-  "/help",
-]);
-
 export default function AppBottomNavigation() {
   const pathname = usePathname();
-  const router = useRouter();
-
-  if (!supportedPaths.has(pathname)) {
-    return null;
-  }
 
   return (
     <div className="fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-0 right-0 z-[100] px-3 sm:bottom-5">
@@ -39,13 +27,14 @@ export default function AppBottomNavigation() {
         <nav className="relative flex h-[72px] items-center justify-around overflow-hidden rounded-[25px] border border-white/70 bg-white/48 px-2 shadow-[0_20px_60px_rgba(16,42,27,0.18)] backdrop-blur-3xl dark:border-white/12 dark:bg-[#0b1410]/72 dark:shadow-[0_20px_60px_rgba(0,0,0,0.32)]">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.href || (item.href === "/my-campus" && pathname === "/journey");
+            const active = pathname === item.href ||
+              pathname.startsWith(`${item.href}/`) ||
+              (item.href === "/my-campus" && pathname.startsWith("/journey"));
 
             return (
-              <button
+              <Link
                 key={item.label}
-                type="button"
-                onClick={() => router.push(item.href)}
+                href={item.href}
                 className="relative z-10 flex min-w-0 flex-1 touch-manipulation flex-col items-center justify-center gap-1"
                 aria-current={active ? "page" : undefined}
               >
@@ -72,7 +61,7 @@ export default function AppBottomNavigation() {
                 >
                   {item.label}
                 </span>
-              </button>
+              </Link>
             );
           })}
         </nav>

@@ -9,7 +9,6 @@ import {
   ChevronRight,
   Church,
   Compass,
-  Cross,
   Dumbbell,
   GraduationCap,
   HeartHandshake,
@@ -26,10 +25,10 @@ import {
   UtensilsCrossed,
   X,
 } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 
 import { supabase } from "@/lib/supabase/client";
 import type { MapPlace, UserLocation } from "@/components/explore/FutaMap";
@@ -55,7 +54,7 @@ type PlaceCategory =
   | "transport"
   | "other";
 
-type Place = MapPlace & { category: PlaceCategory };
+type Place = MapPlace & { category: PlaceCategory; aliases?: string[] | null };
 type CategoryFilter = "all" | PlaceCategory;
 
 type WalkingRoute = {
@@ -84,9 +83,16 @@ const categories: { label: string; value: CategoryFilter; icon: React.ElementTyp
 ];
 
 export default function ExplorePage() {
+  return (
+    <Suspense fallback={<MapLoading />}>
+      <ExploreContent />
+    </Suspense>
+  );
+}
+
+function ExploreContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const reduceMotion = useReducedMotion();
   const [places, setPlaces] = useState<Place[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -121,7 +127,8 @@ export default function ExplorePage() {
           floor,
           is_featured,
           is_verified,
-          is_active
+          is_active,
+          aliases
         `)
         .eq("is_active", true)
         .order("is_featured", { ascending: false })
@@ -156,12 +163,20 @@ export default function ExplorePage() {
         !query ||
         place.name.toLowerCase().includes(query) ||
         (place.short_name ?? "").toLowerCase().includes(query) ||
+        (place.aliases ?? []).some((alias) => alias.toLowerCase().includes(query)) ||
         (place.building_name ?? "").toLowerCase().includes(query) ||
         place.category.toLowerCase().includes(query);
 
       return categoryMatch && searchMatch;
     });
   }, [places, search, activeCategory]);
+
+  const orderedPlaces = useMemo(() => {
+    if (!userLocation) return filteredPlaces;
+    return [...filteredPlaces].sort((a, b) =>
+      distanceInMeters(userLocation, a) - distanceInMeters(userLocation, b),
+    );
+  }, [filteredPlaces, userLocation]);
 
   useEffect(() => {
     const requestedSlug = searchParams.get("place");
@@ -172,26 +187,30 @@ export default function ExplorePage() {
       place.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") === requestedSlug,
     );
 
-    if (requestedPlace) {
+    if (!requestedPlace) return;
+    const timer = window.setTimeout(() => {
       setSelectedPlace(requestedPlace);
       setActiveCategory("all");
       setSearch("");
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [searchParams, places]);
 
   useEffect(() => {
-    if (selectedPlace && !filteredPlaces.some((place) => place.id === selectedPlace.id)) {
+    const validSelection = selectedPlace && filteredPlaces.some((place) => place.id === selectedPlace.id);
+    if (validSelection || (!selectedPlace && filteredPlaces.length === 0)) return;
+    const timer = window.setTimeout(() => {
       setSelectedPlace(filteredPlaces[0] ?? null);
-    }
-
-    if (!selectedPlace && filteredPlaces.length > 0) {
-      setSelectedPlace(filteredPlaces[0]);
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [filteredPlaces, selectedPlace]);
 
   useEffect(() => {
-    setWalkingRoute(null);
-    setRouteError("");
+    const timer = window.setTimeout(() => {
+      setWalkingRoute(null);
+      setRouteError("");
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [selectedPlace?.id]);
 
   const requestLocation = useCallback(
@@ -366,7 +385,7 @@ export default function ExplorePage() {
             />
             {search && (
               <button type="button" onClick={() => setSearch("")} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/50 text-black/40 dark:bg-white/[0.05] dark:text-white/40">
-                <Cross size={16} />
+                <X size={16} />
               </button>
             )}
           </div>
@@ -405,7 +424,7 @@ export default function ExplorePage() {
             <div className="relative min-h-[520px] overflow-hidden rounded-[32px] border border-white/60 bg-white/34 p-1.5 shadow-[0_24px_80px_rgba(24,54,35,0.12)] backdrop-blur-[24px] dark:border-white/[0.08] dark:bg-white/[0.03] sm:min-h-[620px] lg:min-h-[690px]">
               <div className="h-full min-h-[507px] overflow-hidden rounded-[27px] sm:min-h-[607px] lg:min-h-[677px]">
                 <FutaMap
-                  places={filteredPlaces}
+                  places={orderedPlaces}
                   selectedPlace={selectedPlace}
                   onSelectPlace={setSelectedPlace}
                   userLocation={userLocation}
@@ -421,7 +440,7 @@ export default function ExplorePage() {
                   <span className="text-xs font-bold">
                     {walkingRoute
                       ? `${formatDistance(walkingRoute.distanceKm)} · ${formatDuration(walkingRoute.durationSeconds)}`
-                      : `${filteredPlaces.length} locations`}
+                      : `${orderedPlaces.length} locations`}
                   </span>
                 </div>
               </div>
@@ -513,7 +532,7 @@ export default function ExplorePage() {
                 </div>
 
                 <div className="mt-4 max-h-[390px] space-y-2 overflow-y-auto">
-                  {filteredPlaces.map((place) => {
+                  {orderedPlaces.map((place) => {
                     const active = selectedPlace?.id === place.id;
                     return (
                       <button
@@ -554,6 +573,19 @@ function RouteMetric({ label, value }: { label: string; value: string }) {
       <p className="mt-1 text-sm font-black">{value}</p>
     </div>
   );
+}
+
+function distanceInMeters(origin: UserLocation, place: MapPlace) {
+  const radians = (degrees: number) => (degrees * Math.PI) / 180;
+  const latitudeDelta = radians(place.latitude - origin.latitude);
+  const longitudeDelta = radians(place.longitude - origin.longitude);
+  const originLatitude = radians(origin.latitude);
+  const placeLatitude = radians(place.latitude);
+  const haversine =
+    Math.sin(latitudeDelta / 2) ** 2 +
+    Math.cos(originLatitude) * Math.cos(placeLatitude) *
+    Math.sin(longitudeDelta / 2) ** 2;
+  return 6371000 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
 }
 
 function MessageBanner({ message, onClose }: { type: "error"; message: string; onClose: () => void }) {
