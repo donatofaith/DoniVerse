@@ -8,6 +8,7 @@ import { ArrowLeft, CheckCircle2, ChevronDown, Crosshair, Loader2, Send, Triangl
 
 import { authPathFor } from "@/lib/auth-return";
 import { DONIVERSE_NAME } from "@/lib/brand";
+import { findDepartmentPlace, placeMatchesSearch } from "@/lib/place-match";
 import { supabase } from "@/lib/supabase/client";
 
 const PlacePinPicker = dynamic(() => import("@/components/admin/PlacePinPicker"), {
@@ -54,6 +55,7 @@ function SuggestPlace() {
   const [name, setName] = useState(() => (params.get("name") ?? "").slice(0, 120));
   const [category, setCategory] = useState<Category | "">(() => categories.find(([value]) => value === params.get("category"))?.[0] ?? "");
   const [details, setDetails] = useState({ short_name: "", aliases: "", campus_area: "", building_name: "", floor: "", description: "" });
+  const [departments, setDepartments] = useState<{ name: string; short_name: string | null }[]>([]);
   const [saving, setSaving] = useState(false);
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState("");
@@ -68,8 +70,12 @@ function SuggestPlace() {
         return;
       }
       setUserId(data.session.user.id);
-      const { data: rows } = await supabase.from("places").select("id,name,slug,short_name,aliases,latitude,longitude").eq("is_active", true).limit(1000);
-      setPlaces((rows ?? []) as NearbyPlace[]);
+      const [placeRows, departmentRows] = await Promise.all([
+        supabase.from("places").select("id,name,slug,short_name,aliases,category,latitude,longitude").eq("is_active", true).limit(1000),
+        supabase.from("departments").select("name,short_name").order("name"),
+      ]);
+      setPlaces((placeRows.data ?? []) as NearbyPlace[]);
+      setDepartments(departmentRows.data ?? []);
     })();
   }, [router]);
 
@@ -85,6 +91,16 @@ function SuggestPlace() {
     }).filter((place) => place.sameName || (place.meters !== null && place.meters <= 15))
       .sort((a, b) => Number(b.sameName) - Number(a.sameName) || (a.meters ?? 0) - (b.meters ?? 0)).slice(0, 3);
   }, [places, pin, name]);
+
+  // Departments nobody has pinned yet, so everyone uses the same official name.
+  const nameSuggestions = useMemo(() => {
+    if (name.trim().length < 2) return [];
+    return departments
+      .filter((department) => `Department of ${department.name}` !== name.trim()
+        && placeMatchesSearch(department, name)
+        && !findDepartmentPlace(places, { department, school: null }))
+      .slice(0, 5);
+  }, [departments, places, name]);
 
   const locateMe = () => {
     if (!navigator.geolocation) { setError("Location is not supported on this device. Tap the map instead."); return; }
@@ -171,7 +187,30 @@ function SuggestPlace() {
             <section className={CARD}>
               <h2 className="text-lg font-black">2. What is it called?</h2>
               <div className="mt-4 space-y-4">
-                <Field label="Place name"><input className="field-input" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Department of Physics" /></Field>
+                <Field label="Place name"><input className="field-input" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Department of Physics" autoComplete="off" /></Field>
+                {nameSuggestions.length > 0 && (
+                  <div className="!mt-2">
+                    <p className="text-xs font-bold opacity-55">Did you mean</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {nameSuggestions.map((department) => (
+                        <button key={department.name} type="button" onClick={() => { setName(`Department of ${department.name}`); setCategory("academic"); setDetails((current) => ({ ...current, short_name: department.short_name ?? "" })); }} className="min-h-11 rounded-full border border-[#174d31]/25 bg-[#dff3e5]/80 px-4 text-left text-sm font-bold text-[#17462d] dark:border-[#8ce6ad]/20 dark:bg-[#8ce6ad]/12 dark:text-[#a9efc1]">Department of {department.name}</button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {duplicates.length > 0 && (
+                  <section className="rounded-[24px] border border-amber-400/25 bg-amber-400/[0.09] p-5">
+                    <h2 className="text-sm font-black">Is it one of these?</h2>
+                    <div className="mt-3 space-y-2">
+                      {duplicates.map((place) => (
+                        <Link key={place.id} href={`/explore?place=${encodeURIComponent(place.slug)}`} className="flex items-center justify-between gap-3 rounded-[16px] bg-white/50 px-4 py-3 text-sm font-bold dark:bg-white/[0.05]">
+                          <span className="min-w-0 truncate">{place.name}</span>
+                          <span className="shrink-0 text-xs opacity-60">{place.meters === null ? "Already on the map" : `${Math.round(place.meters)} m from your pin`}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  </section>
+                )}
                 <fieldset>
                   <legend className="mb-2 block text-xs font-black uppercase tracking-[0.1em] opacity-50">Type of place</legend>
                   <div className="flex flex-wrap gap-2">
@@ -193,20 +232,6 @@ function SuggestPlace() {
                 </details>
               </div>
             </section>
-
-            {duplicates.length > 0 && (
-              <section className="rounded-[24px] border border-amber-400/25 bg-amber-400/[0.09] p-5">
-                <h2 className="text-sm font-black">Is it one of these?</h2>
-                <div className="mt-3 space-y-2">
-                  {duplicates.map((place) => (
-                    <Link key={place.id} href={`/explore?place=${encodeURIComponent(place.slug)}`} className="flex items-center justify-between gap-3 rounded-[16px] bg-white/50 px-4 py-3 text-sm font-bold dark:bg-white/[0.05]">
-                      <span className="min-w-0 truncate">{place.name}</span>
-                      <span className="shrink-0 text-xs opacity-60">{place.meters === null ? "Already on the map" : `${Math.round(place.meters)} m from your pin`}</span>
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            )}
 
             {error && <p role="alert" className="rounded-[18px] border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm font-semibold text-red-700 dark:text-red-300">{error}</p>}
 

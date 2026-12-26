@@ -58,7 +58,7 @@ export default function MyCampusPage() {
         if (cancelled) return;
         setSubmissions((mine.data ?? []) as Submission[]);
         setSubmissionError(mine.error ? "We couldn't load your submissions. Try again when your connection is stable." : "");
-        if (!email.error) setEmailUpdates(email.data as boolean);
+        if (!email.error) setEmailUpdates(email.data === true);
       }
       setReady(true);
     }

@@ -159,27 +159,81 @@ async function listRecipients(
   // Oldest account first, so a resumed send knows exactly who already got it.
   users.sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
 
-  const preferences = new Map<string, { updates_enabled: boolean; unsubscribe_token: string }>();
+  // Only students who said yes. No answer means no email.
+  const tokens = new Map<string, string>();
   for (const group of chunk(users, 200)) {
-    const ids = group.map((user) => user.id);
-    const { error: createError } = await supabaseAdmin
-      .from("email_preferences")
-      .upsert(ids.map((user_id) => ({ user_id })), { onConflict: "user_id", ignoreDuplicates: true });
-    if (createError) throw createError;
     const { data, error } = await supabaseAdmin
       .from("email_preferences")
-      .select("user_id,updates_enabled,unsubscribe_token")
-      .in("user_id", ids);
+      .select("user_id,unsubscribe_token")
+      .eq("updates_enabled", true)
+      .in("user_id", group.map((user) => user.id));
     if (error) throw error;
-    for (const row of data) preferences.set(row.user_id, row);
+    for (const row of data) tokens.set(row.user_id, row.unsubscribe_token);
   }
 
   return users.flatMap((user): Recipient[] => {
-    const preference = preferences.get(user.id);
-    // Without a known preference, don't email: they may have opted out.
-    if (!preference?.updates_enabled) return [];
-    return [{ ...user, unsubscribeUrl: `${appUrl}/unsubscribe?token=${preference.unsubscribe_token}` }];
+    const token = tokens.get(user.id);
+    return token ? [{ ...user, unsubscribeUrl: `${appUrl}/unsubscribe?token=${token}` }] : [];
   });
+}
+
+/** Tells the student who submitted it. Admins publish their own work, so they get nothing. */
+async function emailSubmitter(
+  supabaseAdmin: ReturnType<typeof createClient>,
+  table: WebhookPayload["table"],
+  record: Record<string, unknown>,
+  appUrl: string,
+  sender: { apiKey: string; email: string; name: string },
+) {
+  const userId = record.created_by ? String(record.created_by) : "";
+  if (!userId) return "no submitter";
+  const { data: admin, error: adminError } = await supabaseAdmin
+    .from("admin_users").select("user_id").eq("user_id", userId).maybeSingle();
+  if (adminError) throw adminError;
+  if (admin) return "submitted by an admin";
+
+  // Claim first, so approving twice never sends twice.
+  const { data: claimed, error: claimError } = await supabaseAdmin
+    .from(table).update({ submitter_emailed_at: new Date().toISOString() })
+    .eq("id", String(record.id)).is("submitter_emailed_at", null).select("id");
+  if (claimError) throw claimError;
+  if (!claimed?.length) return "already told";
+
+  try {
+    const { data, error } = await supabaseAdmin.auth.admin.getUserById(userId);
+    if (error) throw error;
+    const user = data.user;
+    if (!user?.email || !user.email_confirmed_at) return "no confirmed email";
+
+    const kind = table === "events" ? "event" : "community";
+    const title = String(record.title ?? record.name ?? `Your ${kind}`);
+    const url = `${appUrl}/discover/${kind}/${record.id}`;
+    const firstName = String(user.user_metadata?.full_name ?? "").trim().split(/\s+/)[0] || "there";
+    const response = await fetch(BREVO_ENDPOINT, {
+      method: "POST",
+      headers: { accept: "application/json", "content-type": "application/json", "api-key": sender.apiKey },
+      body: JSON.stringify({
+        sender: { email: sender.email, name: sender.name },
+        to: [{ email: user.email }],
+        subject: `Your ${kind} is live on DoniVerse: ${title}`,
+        htmlContent: `<!doctype html>
+<html><body style="margin:0;background:#eef4ef;font-family:Arial,sans-serif;color:#102017">
+<div style="max-width:620px;margin:0 auto;padding:28px 16px"><div style="background:#fff;border-radius:24px;border:1px solid #dce9df;padding:28px">
+<h1 style="margin:0;font-size:26px;line-height:1.15">Your ${kind} has been approved</h1>
+<p style="margin:14px 0 0;color:#506057;line-height:1.65">Hi ${escapeHtml(firstName)}, <strong>${escapeHtml(title)}</strong> is now live on DoniVerse. Students can find it in Discover.</p>
+<div style="margin-top:22px"><a href="${url}" style="display:inline-block;padding:13px 18px;border-radius:14px;background:#174d31;color:#fff;text-decoration:none;font-weight:800">See your ${kind}</a></div>
+<p style="margin:18px 0 0;font-size:12px;color:#7b877f;line-height:1.6">You're getting this because you submitted it to DoniVerse.</p>
+</div></div></body></html>`,
+        tags: ["doniverse-submission-approved"],
+      }),
+    });
+    if (!response.ok) throw new Error(`Brevo ${response.status}`);
+    return "sent";
+  } catch (error) {
+    // Release the claim so approving again can retry.
+    await supabaseAdmin.from(table).update({ submitter_emailed_at: null }).eq("id", String(record.id));
+    throw error;
+  }
 }
 
 /** Same people, same key: lets Brevo drop a repeat if we failed to record a batch it had accepted. */
@@ -282,12 +336,6 @@ Deno.serve(async (request) => {
     return Response.json({ skipped: true, reason: "Unsupported webhook" });
   }
 
-  // Emails are opt-in per item: an admin has to choose "Also email students".
-  const wantsEmail = (row: Record<string, unknown> | null) => row?.status === "approved" && row?.notify_students === true;
-  if (!wantsEmail(payload.record) || wantsEmail(payload.old_record)) {
-    return Response.json({ skipped: true, reason: "No new email requested" });
-  }
-
   const contentId = String(payload.record.id ?? "");
   if (!contentId) {
     return Response.json({ error: "Missing content id" }, { status: 400 });
@@ -298,7 +346,6 @@ Deno.serve(async (request) => {
     .select("*")
     .eq("id", contentId)
     .eq("status", "approved")
-    .eq("notify_students", true)
     .maybeSingle();
 
   if (currentError || !currentRecord) {
@@ -309,6 +356,22 @@ Deno.serve(async (request) => {
   const email = contentKind === "event"
     ? buildEventEmail(currentRecord, appUrl)
     : buildCommunityEmail(currentRecord, appUrl);
+
+  // A problem telling the submitter must not stop the email to everyone else.
+  let submitter = "not a new approval";
+  if (payload.old_record?.status !== "approved") {
+    submitter = await emailSubmitter(supabaseAdmin, payload.table, currentRecord, appUrl, {
+      apiKey: brevoApiKey, email: senderEmail, name: senderName,
+    }).catch((error) => {
+      console.error("Could not email the submitter.", error);
+      return "failed";
+    });
+  }
+
+  const wantsEmail = (row: Record<string, unknown> | null) => row?.status === "approved" && row?.notify_students === true;
+  if (!wantsEmail(currentRecord) || wantsEmail(payload.old_record)) {
+    return Response.json({ ok: true, submitter, skipped: true, reason: "No student email requested" });
+  }
 
   // The unique (kind, id) row means one item is emailed once. A failed one can be claimed again and resumed.
   const claim = await supabaseAdmin
@@ -337,7 +400,9 @@ Deno.serve(async (request) => {
   let sentCount: number = broadcast.recipients_count;
 
   try {
-    const recipients = await listRecipients(supabaseAdmin, appUrl, broadcast.sent_through);
+    const recipients = (await listRecipients(supabaseAdmin, appUrl, broadcast.sent_through))
+      // The submitter already got their own email, including when this resumes a failed send.
+      .filter((recipient) => recipient.id !== currentRecord.created_by || (submitter !== "sent" && !currentRecord.submitter_emailed_at));
 
     for (const batch of chunk(recipients, MAX_BATCH_SIZE)) {
       await sendBrevoBatch({
@@ -366,7 +431,7 @@ Deno.serve(async (request) => {
       .update({ status: "sent", sent_at: new Date().toISOString(), updated_at: new Date().toISOString(), error_message: null })
       .eq("id", broadcast.id);
 
-    return Response.json({ ok: true, recipients: sentCount });
+    return Response.json({ ok: true, submitter, recipients: sentCount });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Notification broadcast failed";
     await supabaseAdmin

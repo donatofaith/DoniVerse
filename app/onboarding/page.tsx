@@ -74,6 +74,7 @@ export default function OnboardingPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [editingExistingProfile, setEditingExistingProfile] = useState(false);
+  const [emailUpdates, setEmailUpdates] = useState(false);
 
   const loadProfile = useCallback(async () => {
     setLoading(true);
@@ -220,6 +221,9 @@ export default function OnboardingPage() {
       setSaving(false);
       return;
     }
+
+    // Only asked during setup. If this doesn't save, Home asks again.
+    if (!editingExistingProfile) await supabase.rpc("set_doniverse_email_updates", { p_enabled: emailUpdates });
 
     router.replace("/");
     router.refresh();
@@ -379,6 +383,16 @@ export default function OnboardingPage() {
                 })}
               </div>
             </div>
+
+            {!editingExistingProfile && (
+              <label className="flex cursor-pointer items-start gap-3 rounded-[18px] border border-white/65 bg-white/40 p-4 dark:border-white/10 dark:bg-white/[0.035] lg:col-span-2">
+                <input type="checkbox" checked={emailUpdates} onChange={(event) => setEmailUpdates(event.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#34744c]" />
+                <span>
+                  <span className="block text-sm font-black">Email me about new events and communities</span>
+                  <span className="mt-0.5 block text-xs leading-5 opacity-60">Optional. You can stop any time.</span>
+                </span>
+              </label>
+            )}
 
             {error && (
               <div className="lg:col-span-2 rounded-[18px] border border-red-400/15 bg-red-400/[0.08] px-4 py-3 text-sm font-semibold text-red-700 dark:text-red-300">

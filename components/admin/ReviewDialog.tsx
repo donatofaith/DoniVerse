@@ -16,7 +16,7 @@ export default function ReviewDialog({ request, busy, onCancel, onConfirm }: {
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [note, setNote] = useState("");
-  const [notify, setNotify] = useState(request.decision === "email");
+  const [notify, setNotify] = useState(request.decision !== "reject");
   const { decision, title } = request;
 
   useEffect(() => { ref.current?.showModal(); }, []);
@@ -29,7 +29,7 @@ export default function ReviewDialog({ request, busy, onCancel, onConfirm }: {
       className="m-auto w-[min(460px,calc(100vw-32px))] rounded-[28px] border border-white/60 bg-[#f6f8f4] p-6 text-[#102017] shadow-2xl backdrop:bg-black/45 dark:border-white/10 dark:bg-[#0a130e] dark:text-white"
     >
       <h2 id="review-title" className="text-xl font-black tracking-[-0.03em]">
-        {decision === "approve" ? "Publish this?" : decision === "reject" ? "Reject this?" : "Email every student?"}
+        {decision === "approve" ? "Publish this?" : decision === "reject" ? "Reject this?" : "Email students about this?"}
       </h2>
       <p className="mt-1 text-sm font-semibold opacity-60">{title}</p>
 
@@ -37,12 +37,12 @@ export default function ReviewDialog({ request, busy, onCancel, onConfirm }: {
         <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-[18px] border border-black/10 p-4 dark:border-white/10">
           <input type="checkbox" checked={notify} onChange={(event) => setNotify(event.target.checked)} className="mt-0.5 h-5 w-5 accent-[#34744c]" />
           <span>
-            <span className="block text-sm font-black">Also email students</span>
-            <span className="mt-0.5 block text-xs leading-5 opacity-60">Goes to everyone with a confirmed account who hasn&apos;t unsubscribed. It can&apos;t be undone.</span>
+            <span className="block text-sm font-black">Email students about it</span>
+            <span className="mt-0.5 block text-xs leading-5 opacity-60">Goes to everyone who agreed to updates. The person who submitted it is told either way.</span>
           </span>
         </label>
       )}
-      {decision === "email" && <p className="mt-4 text-sm leading-6">This goes to everyone with a confirmed account who hasn&apos;t unsubscribed. It can&apos;t be undone.</p>}
+      {decision === "email" && <p className="mt-4 text-sm leading-6">This goes to everyone who agreed to updates. It can&apos;t be undone.</p>}
       {decision === "reject" && (
         <div className="mt-5">
           <label className="block text-sm font-black" htmlFor="review-note">Reason (the student sees this)</label>

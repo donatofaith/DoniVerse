@@ -4,9 +4,9 @@ Version 1 is accounts, Journey, the campus map, events, communities and admin re
 
 Do these in order. Steps 1 to 3 are safe while the current site is live.
 
-1. **Database.** In the Supabase SQL editor, run `supabase/security-hardening.sql`, then `supabase/launch-v1.sql`. It stops with a clear message if an earlier file is missing.
+1. **Database.** In the Supabase SQL editor, run `supabase/security-hardening.sql`, then `supabase/launch-v1.sql`, then `supabase/approval-emails.sql`. It stops with a clear message if an earlier file is missing.
 2. **Places.** Run `supabase/seed-futa-places.sql`. It adds 155 FUTA places from OpenStreetMap and skips any you already have.
-3. **Emails.** `supabase functions deploy broadcast-approved-content --no-verify-jwt`. It checks the database trigger's own secret. From now on, students are emailed only when an admin ticks "Also email students".
+3. **Emails.** `supabase functions deploy broadcast-approved-content --no-verify-jwt`. It checks the database trigger's own secret. On approval, the submitter is told (unless they are an admin), then everyone who agreed to updates. Admins can untick the second one.
 4. **Check.** Run `supabase/launch-check.sql`. It is read-only. Fix anything marked PROBLEM or MISSING.
 5. **Supabase settings.** Authentication > URL Configuration must allow `https://doniverse.vercel.app/auth/callback` and `/reset-password`. Set up custom SMTP: the built-in sender allows only a few emails an hour, so sign-ups would stall.
 6. **App.** Merge the pull request. Vercel deploys it.

@@ -1,6 +1,6 @@
 # DoniVerse approval email notifications
 
-This feature emails confirmed DoniVerse accounts when a new event or community becomes approved.
+This feature emails students who agreed to updates when an event or community is approved.
 
 ## 1. Run the SQL
 
@@ -29,7 +29,7 @@ supabase secrets set DONIVERSE_APP_URL="https://YOUR-LIVE-DONIVERSE-DOMAIN"
 
 `supabase/launch-v1.sql` creates the triggers on `events` and `communities`. They call the function through the `pg_net` extension, signed with the secret in `notification_internal_config`. Don't add Dashboard webhooks as well, or each item is sent twice.
 
-The function ignores ordinary edits and plain approvals. It only emails students when an admin ticks **Also email students** or presses **Email students**, which sets `notify_students` on an approved item. Each item is emailed once. A failed send can be resumed from the admin dashboard. Run `supabase/launch-v1.sql` first: it adds the columns, the unsubscribe list and the resend function.
+On approval the function emails the submitter (unless they are an admin), then every student who agreed to updates. Admins can untick the second email while approving, or send it later. Each is sent once per item, and a failed student email can be resumed from the admin dashboard. Run `supabase/launch-v1.sql`, then `supabase/approval-emails.sql` first.
 
 ## 4. What users receive
 

@@ -79,6 +79,7 @@ type EventForm = {
   inquiryName: string;
   inquiryPhone: string;
   status: EventStatus;
+  notifyStudents: boolean;
   isFeatured: boolean;
 };
 
@@ -96,6 +97,7 @@ const emptyForm: EventForm = {
   inquiryName: "",
   inquiryPhone: "",
   status: "approved",
+  notifyStudents: true,
   isFeatured: false,
 };
 
@@ -243,6 +245,7 @@ export default function AdminEventsPage() {
       inquiryName: event.inquiry_name ?? "",
       inquiryPhone: event.inquiry_phone ?? "",
       status: event.status,
+      notifyStudents: event.status === "approved" ? event.notify_students : true,
       isFeatured: event.is_featured,
     });
     setPosterFile(null);
@@ -326,6 +329,7 @@ export default function AdminEventsPage() {
         inquiry_name: form.inquiryName.trim() || null,
         inquiry_phone: form.inquiryPhone.trim() || null,
         status: form.status,
+        notify_students: form.notifyStudents,
         is_featured: form.isFeatured,
         // Keep the original approver when an already live event is only being edited.
         ...(form.status === "approved" && events.find((item) => item.id === editingId)?.status !== "approved"
@@ -602,6 +606,13 @@ export default function AdminEventsPage() {
                   <textarea rows={4} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} placeholder="What is this event about?" />
                 </Field>
               </div>
+
+              {form.status === "approved" && events.find((item) => item.id === editingId)?.status !== "approved" && (
+                <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-[18px] border border-white/60 bg-white/45 px-4 dark:border-white/10 dark:bg-white/[0.04] md:col-span-2">
+                  <span className="text-sm font-black">Email students who agreed to updates</span>
+                  <input type="checkbox" checked={form.notifyStudents} onChange={(event) => setForm({ ...form, notifyStudents: event.target.checked })} className="h-5 w-5 accent-[#34744c]" />
+                </label>
+              )}
 
               <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-[18px] border border-white/60 bg-white/45 px-4 dark:border-white/10 dark:bg-white/[0.04] md:col-span-2">
                 <span className="text-sm font-black">Feature this event</span>

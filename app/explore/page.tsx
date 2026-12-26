@@ -126,6 +126,7 @@ function ExploreContent() {
   const [draftPin, setDraftPin] = useState<{ latitude: number; longitude: number } | null>(null);
   const [mapResults, setMapResults] = useState<MapSearchResult[] | null>(null);
   const [searchingMap, setSearchingMap] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
   const [walkingRoute, setWalkingRoute] = useState<WalkingRoute | null>(null);
   const [routeLoading, setRouteLoading] = useState(false);
   const [routeError, setRouteError] = useState("");
@@ -260,6 +261,22 @@ function ExploreContent() {
     setDepartmentNotice(null);
     if (place.slug) recordRecent({ title: place.name, subtitle: "Place", href: `/explore?place=${encodeURIComponent(place.slug)}` });
   }, []);
+
+  const suggestions = useMemo(() => {
+    if (search.trim().length < 2) return [];
+    const start = search.trim().toLowerCase();
+    const starts = (place: Place) => [place.name, place.short_name ?? ""].some((label) => label.toLowerCase().startsWith(start));
+    return places.filter((place) => placeMatchesSearch(place, search))
+      .sort((a, b) => Number(starts(b)) - Number(starts(a))).slice(0, 6);
+  }, [places, search]);
+
+  const pickSuggestion = (place: Place) => {
+    setSearch("");
+    setSuggesting(false);
+    setActiveCategory("all");
+    choosePlace(place);
+    showMap();
+  };
 
   const dropPin = useCallback((latitude: number, longitude: number) => {
     setDraftPin({ latitude, longitude });
@@ -468,11 +485,20 @@ function ExploreContent() {
             {routeError && <MessageBanner type="error" message={routeError} onClose={() => setRouteError("")} />}
           </AnimatePresence>
 
-          <div className="mt-6 flex min-h-[62px] items-center gap-3 rounded-[22px] border border-white/65 bg-white/52 px-4 shadow-sm backdrop-blur-2xl dark:border-white/[0.075] dark:bg-white/[0.045]">
+          <div className="relative z-20 mt-6">
+          <div className="flex min-h-[62px] items-center gap-3 rounded-[22px] border border-white/65 bg-white/52 px-4 shadow-sm backdrop-blur-2xl dark:border-white/[0.075] dark:bg-white/[0.045]">
             <Search size={18} className="shrink-0 text-[#34734a] dark:text-[#8ce6ad]" />
             <input
               value={search}
-              onChange={(event) => { setSearch(event.target.value); setMapResults(null); }}
+              onChange={(event) => { setSearch(event.target.value); setMapResults(null); setSuggesting(true); }}
+              onFocus={() => setSuggesting(true)}
+              onBlur={() => window.setTimeout(() => setSuggesting(false), 150)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setSuggesting(false);
+                if (event.key === "Enter" && suggestions[0]) { event.preventDefault(); pickSuggestion(suggestions[0]); }
+              }}
+              aria-label="Search campus places"
+              autoComplete="off"
               placeholder="Search departments, offices, halls..."
               className="min-w-0 flex-1 bg-transparent text-base font-medium outline-none placeholder:text-black/30 dark:placeholder:text-white/25"
             />
@@ -481,6 +507,23 @@ function ExploreContent() {
                 <X size={16} />
               </button>
             )}
+          </div>
+
+          {suggesting && suggestions.length > 0 && (
+            <ul aria-label="Suggestions" className="absolute inset-x-0 top-full mt-2 overflow-hidden rounded-[20px] border border-white/70 bg-white shadow-xl dark:border-white/10 dark:bg-[#0c1912]">
+              {suggestions.map((place) => (
+                <li key={place.id}>
+                  <button type="button" onPointerDown={(event) => event.preventDefault()} onClick={() => pickSuggestion(place)} className="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left hover:bg-black/[0.04] dark:hover:bg-white/[0.06]">
+                    <MapPin size={16} className="shrink-0 text-[#34734a] dark:text-[#8ce6ad]" aria-hidden="true" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-bold">{place.name}</span>
+                      <span className="block truncate text-xs opacity-55">{place.short_name ? `${place.short_name} · ` : ""}{formatCategory(place.category)}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           </div>
 
           <div className="mt-3 grid grid-cols-2 gap-2">

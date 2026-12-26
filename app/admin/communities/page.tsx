@@ -61,6 +61,7 @@ type CommunityForm = {
   contactUrl: string;
   officialUrl: string;
   status: CommunityStatus;
+  notifyStudents: boolean;
   isVerified: boolean;
   imageUrl: string | null;
 };
@@ -85,6 +86,7 @@ const emptyForm: CommunityForm = {
   contactUrl: "",
   officialUrl: "",
   status: "approved",
+  notifyStudents: true,
   isVerified: false,
   imageUrl: null,
 };
@@ -208,6 +210,7 @@ export default function AdminCommunitiesPage() {
       contactUrl: community.contact_url ?? "",
       officialUrl: community.official_url ?? "",
       status: community.status,
+      notifyStudents: community.status === "approved" ? community.notify_students : true,
       isVerified: community.is_verified,
       imageUrl: community.image_url,
     });
@@ -237,6 +240,7 @@ export default function AdminCommunitiesPage() {
         contact_url: form.contactUrl.trim() || null,
         official_url: form.officialUrl.trim() || null,
         status: form.status,
+        notify_students: form.notifyStudents,
         is_verified: form.isVerified,
         image_url: form.imageUrl,
         updated_at: new Date().toISOString(),
@@ -629,6 +633,13 @@ export default function AdminCommunitiesPage() {
                   />
                 </Field>
               </div>
+
+              {form.status === "approved" && communities.find((item) => item.id === editingId)?.status !== "approved" && (
+                <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-[18px] border border-white/60 bg-white/45 px-4 dark:border-white/10 dark:bg-white/[0.04]">
+                  <span className="text-sm font-black">Email students who agreed to updates</span>
+                  <input type="checkbox" checked={form.notifyStudents} onChange={(event) => setForm((current) => ({ ...current, notifyStudents: event.target.checked }))} className="h-5 w-5 accent-[#34744c]" />
+                </label>
+              )}
 
               <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-[18px] border border-white/60 bg-white/45 px-4 dark:border-white/10 dark:bg-white/[0.04]">
                 <div>
