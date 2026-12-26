@@ -102,7 +102,7 @@ export default function OnboardingPage() {
         .order("name"),
     ]);
 
-    if (profileResult.error || !profileResult.data) {
+    if (profileResult.error) {
       setError(`We could not load your ${DONIVERSE_NAME} profile.`);
       setLoading(false);
       return;
@@ -114,7 +114,8 @@ export default function OnboardingPage() {
       return;
     }
 
-    const profile = profileResult.data as ProfileRow;
+    // New accounts may not have a row yet. Saving creates it.
+    const profile = (profileResult.data ?? {}) as Partial<ProfileRow>;
     const loadedSchools = (schoolResult.data ?? []) as SchoolRow[];
     const loadedDepartments = (departmentResult.data ?? []) as DepartmentRow[];
     const hasCurrentEngineering = loadedSchools.some((school) =>
@@ -179,7 +180,7 @@ export default function OnboardingPage() {
     if (!schoolId) return setError("Choose your school.");
     if (!departmentId) return setError("Choose your department.");
     if (!level) return setError("Choose your level.");
-    if (!studentStatus) return setError("Choose your student status.");
+    if (!resolvedStatus) return setError("Choose your student status.");
 
     setSaving(true);
 
@@ -192,18 +193,22 @@ export default function OnboardingPage() {
       return;
     }
 
-    const { error: saveError } = await supabase
-      .from("profiles")
-      .update({
-        full_name: cleanedName,
-        matric_number: cleanedMatric || null,
-        school_id: Number(schoolId),
-        department_id: Number(departmentId),
-        level: Number(level),
-        student_status: resolvedStatus,
-        onboarding_completed: true,
-      })
-      .eq("id", session.user.id);
+    const values = {
+      full_name: cleanedName,
+      matric_number: cleanedMatric || null,
+      school_id: Number(schoolId),
+      department_id: Number(departmentId),
+      level: Number(level),
+      student_status: resolvedStatus,
+      onboarding_completed: true,
+    };
+    const { data: updated, error: updateError } = await supabase
+      .from("profiles").update(values).eq("id", session.user.id).select("id");
+    let saveError = updateError;
+    // An update that matches no row reports success, so check before moving on.
+    if (!saveError && !updated?.length) {
+      saveError = (await supabase.from("profiles").insert({ id: session.user.id, ...values })).error;
+    }
 
     if (saveError) {
       const normalized = saveError.message.toLowerCase();
@@ -328,13 +333,14 @@ export default function OnboardingPage() {
                     <button
                       key={item}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => {
                         setLevel(String(item));
                         if (item === 100) setStudentStatus("fresher");
                       }}
                       className={`min-h-12 min-w-0 rounded-[16px] border px-1 text-sm font-black transition active:scale-[0.98] ${
                         active
-                          ? "border-[#79b98f]/40 bg-[#dff3e5]/80 text-[#245c3a] shadow-sm dark:border-[#8ce6ad]/20 dark:bg-[#8ce6ad]/15 dark:text-[#a9efc1]"
+                          ? "border-transparent bg-[#174d31] text-white shadow-sm dark:bg-[#9bedb7] dark:text-[#0b2717]"
                           : "border-white/65 bg-white/40 text-black/45 backdrop-blur-xl dark:border-white/8 dark:bg-white/[0.035] dark:text-white/40"
                       }`}
                     >
@@ -359,10 +365,11 @@ export default function OnboardingPage() {
                     <button
                       key={status}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => setStudentStatus(status)}
                       className={`min-h-12 min-w-0 rounded-[16px] border px-2 text-sm font-black capitalize transition active:scale-[0.98] ${
                         active
-                          ? "border-[#79b98f]/40 bg-[#dff3e5]/80 text-[#245c3a] shadow-sm dark:border-[#8ce6ad]/20 dark:bg-[#8ce6ad]/15 dark:text-[#a9efc1]"
+                          ? "border-transparent bg-[#174d31] text-white shadow-sm dark:bg-[#9bedb7] dark:text-[#0b2717]"
                           : "border-white/65 bg-white/40 text-black/45 backdrop-blur-xl dark:border-white/8 dark:bg-white/[0.035] dark:text-white/40"
                       }`}
                     >

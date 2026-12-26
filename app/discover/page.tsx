@@ -62,6 +62,14 @@ const communityCategories: { value: CommunityCategory; label: string }[] = [
   { value: "other", label: "Other" },
 ];
 
+// Events without an end time stay listed for three hours after they start.
+const ASSUMED_EVENT_MS = 3 * 60 * 60 * 1000;
+
+function currentEventsFilter() {
+  const now = Date.now();
+  return `ends_at.gte.${new Date(now).toISOString()},and(ends_at.is.null,starts_at.gte.${new Date(now - ASSUMED_EVENT_MS).toISOString()})`;
+}
+
 export default function DiscoverPage() {
   const [view, setView] = useState<View>("events");
   const [query, setQuery] = useState("");
@@ -79,13 +87,12 @@ export default function DiscoverPage() {
     let cancelled = false;
 
     async function loadDiscover() {
-      const now = new Date().toISOString();
       const [eventsResult, communitiesResult] = await Promise.all([
         supabase
           .from("events")
           .select("id,title,description,event_type,starts_at,ends_at,venue_name,organizer_name,official_url,image_url,is_featured")
           .eq("status", "approved")
-          .or(`starts_at.gte.${now},ends_at.gte.${now}`)
+          .or(currentEventsFilter())
           .order("starts_at", { ascending: true })
           .range(0, DISCOVER_PAGE_SIZE - 1),
         supabase
@@ -131,12 +138,11 @@ export default function DiscoverPage() {
     const offset = kind === "events" ? events.length : communities.length;
     let error: { message: string } | null = null;
     if (kind === "events") {
-      const now = new Date().toISOString();
       const result = await supabase
         .from("events")
         .select("id,title,description,event_type,starts_at,ends_at,venue_name,organizer_name,official_url,image_url,is_featured")
         .eq("status", "approved")
-        .or(`starts_at.gte.${now},ends_at.gte.${now}`)
+        .or(currentEventsFilter())
         .order("starts_at", { ascending: true })
         .range(offset, offset + DISCOVER_PAGE_SIZE - 1);
       error = result.error;
@@ -174,7 +180,7 @@ export default function DiscoverPage() {
 
     for (const event of events) {
       const start = new Date(event.starts_at);
-      const end = event.ends_at ? new Date(event.ends_at) : start;
+      const end = event.ends_at ? new Date(event.ends_at) : new Date(start.getTime() + ASSUMED_EVENT_MS);
       if (start <= now && end >= now) happeningNow.push(event);
       else if (start > now && start <= weekEnd) thisWeek.push(event);
       else if (start > weekEnd) upcoming.push(event);
@@ -358,7 +364,7 @@ function EventCard({ event }: { event: EventRecord }) {
       )}
       <div className="p-5 sm:p-6">
         <div className="flex items-center justify-between gap-3"><span className="rounded-full border border-white/60 bg-white/45 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.1em] text-[#397151] dark:border-white/[0.08] dark:bg-white/[0.05] dark:text-[#8ce6ad]">{event.event_type}</span>{event.is_featured && <span className="text-[10px] font-black uppercase tracking-[0.1em] text-[#8a6d20] dark:text-[#e0c563]">Featured</span>}</div>
-        <h3 className="mt-4 text-xl font-black tracking-[-0.035em]">{event.title}</h3>
+        <h3 className="mt-4 text-xl font-black tracking-[-0.035em]"><Link href={`/discover/event/${event.id}`}>{event.title}</Link></h3>
         {event.description && <p className="mt-2 line-clamp-3 text-sm leading-6 text-black/45 dark:text-white/40">{event.description}</p>}
         <div className="mt-5 space-y-2 text-xs font-semibold text-black/48 dark:text-white/42">
           <div className="flex items-center gap-2"><CalendarDays size={14} className="text-[#397151] dark:text-[#8ce6ad]" />{date}</div>
@@ -369,6 +375,7 @@ function EventCard({ event }: { event: EventRecord }) {
           <div><p className="text-[10px] font-black uppercase tracking-[0.1em] text-black/30 dark:text-white/28">Organiser</p><p className="mt-1 text-xs font-bold">{event.organizer_name}</p></div>
           {event.official_url && <a href={event.official_url} target="_blank" rel="noreferrer" className="flex min-h-10 items-center gap-2 rounded-[14px] border border-white/60 bg-white/48 px-3 text-xs font-extrabold text-[#214f34] dark:border-white/[0.08] dark:bg-white/[0.06] dark:text-white">More info <ExternalLink size={13} /></a>}
         </div>
+        <Link href={`/discover/event/${event.id}`} className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[15px] bg-[#174d31] px-4 text-xs font-black text-white shadow-sm dark:bg-[#9bedb7] dark:text-[#0b2717]">View event <ArrowRight size={14} /></Link>
       </div>
     </article>
   );

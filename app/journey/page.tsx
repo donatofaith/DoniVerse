@@ -18,7 +18,7 @@ import {
   WalletCards,
 } from "lucide-react";
 import Link from "next/link";
-import { DONIVERSE_STORAGE_KEYS } from "@/lib/brand";
+import { loadJourney, saveJourney } from "@/lib/student-storage";
 import { useEffect, useMemo, useState } from "react";
 
 type StepStatus = "not_started" | "in_progress" | "completed";
@@ -172,29 +172,17 @@ export default function JourneyPage() {
   const [statuses, setStatuses] = useState<Record<string, StepStatus>>({});
   const [openStep, setOpenStep] = useState<string>(steps[0].id);
   const [ready, setReady] = useState(false);
+  const [syncFailed, setSyncFailed] = useState(false);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      try {
-        const stored = window.localStorage.getItem(DONIVERSE_STORAGE_KEYS.fresherJourney);
-        if (stored) setStatuses(JSON.parse(stored) as Record<string, StepStatus>);
-      } catch {
-        // Use default progress when local storage is unavailable.
-      } finally {
-        setReady(true);
-      }
-    }, 0);
-    return () => window.clearTimeout(timer);
+    let cancelled = false;
+    void loadJourney().then((stored) => {
+      if (cancelled) return;
+      setStatuses(stored);
+      setReady(true);
+    });
+    return () => { cancelled = true; };
   }, []);
-
-  useEffect(() => {
-    if (!ready) return;
-    try {
-      window.localStorage.setItem(DONIVERSE_STORAGE_KEYS.fresherJourney, JSON.stringify(statuses));
-    } catch {
-      // Keep current-session progress if storage is unavailable.
-    }
-  }, [ready, statuses]);
 
   const completedCount = useMemo(
     () => steps.filter((step) => (statuses[step.id] ?? "not_started") === "completed").length,
@@ -204,10 +192,11 @@ export default function JourneyPage() {
   const progress = Math.round((completedCount / steps.length) * 100);
 
   const cycleStatus = (id: string) => {
-    setStatuses((current) => {
-      const status = current[id] ?? "not_started";
-      return { ...current, [id]: NEXT_STATUS[status] };
-    });
+    // Wait for saved progress, or an early tap would overwrite it.
+    if (!ready) return;
+    const next = { ...statuses, [id]: NEXT_STATUS[statuses[id] ?? "not_started"] };
+    setStatuses(next);
+    void saveJourney(next).then((synced) => setSyncFailed(!synced));
   };
 
   return (
@@ -307,6 +296,12 @@ export default function JourneyPage() {
               <br />Tap a step for details.
             </p>
           </div>
+
+          {syncFailed && (
+            <p role="status" className="mb-3 rounded-2xl border border-amber-500/15 bg-amber-400/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-200">
+              Saved on this device only. We&apos;ll need a connection to save it to your account.
+            </p>
+          )}
 
           <div className="space-y-3">
             {steps.map((step) => {

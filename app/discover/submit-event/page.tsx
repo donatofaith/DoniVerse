@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import VenuePicker, { type CampusVenue } from "@/components/events/VenuePicker";
+import { authPathFor } from "@/lib/auth-return";
 import { supabase } from "@/lib/supabase/client";
 import { DONIVERSE_NAME } from "@/lib/brand";
 
@@ -104,7 +105,7 @@ export default function SubmitEventPage() {
       if (cancelled) return;
 
       if (!data.session) {
-        router.replace("/auth");
+        router.replace(authPathFor("/discover/submit-event"));
         return;
       }
 

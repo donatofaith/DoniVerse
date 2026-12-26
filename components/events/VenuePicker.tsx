@@ -154,7 +154,8 @@ export default function VenuePicker({
   useEffect(() => {
     const query = value.trim();
 
-    if (query.length < 2) {
+    // Only ask the shared map service when our own places have no match.
+    if (query.length < 3 || localSuggestions.length > 0) {
       const resetTimer = window.setTimeout(() => {
         setRemotePlaces([]);
         setSearchingMap(false);
@@ -202,7 +203,7 @@ export default function VenuePicker({
       } finally {
         if (!controller.signal.aborted) setSearchingMap(false);
       }
-    }, 350);
+    }, 900);
 
     return () => {
       window.clearTimeout(timer);

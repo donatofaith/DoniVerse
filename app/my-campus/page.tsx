@@ -11,112 +11,85 @@ import {
   Send,
   Sparkles,
   UsersRound,
+  X,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
+import { loadRecent, loadSaved, setSaved, type RecentItem, type SavedItem, type SavedKind } from "@/lib/student-storage";
 import { supabase } from "@/lib/supabase/client";
 import { DONIVERSE_NAME } from "@/lib/brand";
 
-type StoredItem = {
-  id: string | number;
-  title?: string;
-  name?: string;
-  subtitle?: string;
-  href?: string;
+type Submission = {
+  kind: SavedKind;
+  id: string;
+  title: string;
+  status: "draft" | "pending" | "approved" | "rejected";
+  note: string | null;
+  created_at: string;
 };
 
-type SubmissionSummary = {
-  places: number;
-  events: number;
-  communities: number;
-};
-
-const STORAGE_KEYS = {
-  places: "doniverse-saved-places",
-  events: "doniverse-saved-events",
-  communities: "doniverse-joined-communities",
-  recent: "doniverse-recent-activity",
-};
-
-function readStoredItems(key: string): StoredItem[] {
-  try {
-    const value = window.localStorage.getItem(key);
-    if (!value) return [];
-    const parsed = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
+const STATUS_TEXT = { draft: "Draft", pending: "Waiting for review", approved: "Live", rejected: "Not approved" };
 
 export default function MyCampusPage() {
   const [ready, setReady] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
-  const [savedPlaces, setSavedPlaces] = useState<StoredItem[]>([]);
-  const [savedEvents, setSavedEvents] = useState<StoredItem[]>([]);
-  const [joinedCommunities, setJoinedCommunities] = useState<StoredItem[]>([]);
-  const [recentActivity, setRecentActivity] = useState<StoredItem[]>([]);
+  const [saved, setSavedItems] = useState<SavedItem[]>([]);
+  const [recentActivity, setRecentActivity] = useState<RecentItem[]>([]);
+  const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [submissionError, setSubmissionError] = useState("");
-  const [submissions, setSubmissions] = useState<SubmissionSummary>({
-    places: 0,
-    events: 0,
-    communities: 0,
-  });
+  const [emailUpdates, setEmailUpdates] = useState<boolean | null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
     async function load() {
-      setSavedPlaces(readStoredItems(STORAGE_KEYS.places));
-      setSavedEvents(readStoredItems(STORAGE_KEYS.events));
-      setJoinedCommunities(readStoredItems(STORAGE_KEYS.communities));
-      setRecentActivity(readStoredItems(STORAGE_KEYS.recent));
-
-      const { data } = await supabase.auth.getSession();
-      const user = data.session?.user;
+      const [{ data }, items] = await Promise.all([supabase.auth.getSession(), loadSaved()]);
       if (cancelled) return;
+      setRecentActivity(loadRecent());
+      setSavedItems(items);
+      setSignedIn(Boolean(data.session));
 
-      setSignedIn(Boolean(user));
-
-      if (user) {
-        const [placeResult, eventResult, communityResult] = await Promise.all([
-          supabase
-            .from("place_suggestions")
-            .select("id", { count: "exact", head: true })
-            .eq("created_by", user.id),
-          supabase
-            .from("events")
-            .select("id", { count: "exact", head: true })
-            .eq("created_by", user.id),
-          supabase
-            .from("communities")
-            .select("id", { count: "exact", head: true })
-            .eq("created_by", user.id),
+      if (data.session) {
+        const [mine, email] = await Promise.all([
+          supabase.rpc("list_my_doniverse_submissions"),
+          supabase.rpc("get_doniverse_email_updates"),
         ]);
-
-        if (!cancelled) {
-          const failed = [placeResult, eventResult, communityResult].some((result) => result.error);
-          setSubmissionError(failed ? "We couldn't load all your submission totals. Try again when your connection is stable." : "");
-          setSubmissions({
-            places: placeResult.count ?? 0,
-            events: eventResult.count ?? 0,
-            communities: communityResult.count ?? 0,
-          });
-        }
+        if (cancelled) return;
+        setSubmissions((mine.data ?? []) as Submission[]);
+        setSubmissionError(mine.error ? "We couldn't load your submissions. Try again when your connection is stable." : "");
+        if (!email.error) setEmailUpdates(email.data as boolean);
       }
-
-      if (!cancelled) setReady(true);
+      setReady(true);
     }
 
     void load();
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, []);
 
-  const totalSaved = savedPlaces.length + savedEvents.length + joinedCommunities.length;
-  const totalSubmissions = submissions.places + submissions.events + submissions.communities;
+  const removeSaved = async (item: SavedItem) => {
+    try {
+      await setSaved(item, false);
+      setSavedItems((current) => current.filter((entry) => entry !== item));
+    } catch {
+      setSubmissionError("We couldn't remove that. Check your connection and try again.");
+    }
+  };
+
+  const toggleEmails = async () => {
+    const next = !emailUpdates;
+    const { error } = await supabase.rpc("set_doniverse_email_updates", { p_enabled: next });
+    if (error) setSubmissionError("We couldn't change your email setting. Try again.");
+    else setEmailUpdates(next);
+  };
+
+  const count = (kind: SavedKind) => saved.filter((item) => item.kind === kind).length;
+  const submitted = (kind: SavedKind) => submissions.filter((item) => item.kind === kind).length;
+  const savedText = (kind: SavedKind, one: string, many: string, empty: string) =>
+    count(kind) ? `${count(kind)} ${count(kind) === 1 ? one : many} saved` : empty;
+
+  const totalSaved = saved.length;
+  const totalSubmissions = submissions.length;
 
   const recentPreview = useMemo(() => recentActivity.slice(0, 3), [recentActivity]);
 
@@ -131,7 +104,7 @@ export default function MyCampusPage() {
               </div>
               <h1 className="mt-4 text-[34px] font-black leading-none tracking-[-0.055em] sm:text-[48px]">My Campus</h1>
               <p className="mt-3 max-w-xl text-sm leading-6 text-black/50 dark:text-white/48 sm:text-base">
-                Everything you save, join, submit and want to come back to — in one place.
+                Everything you save, submit and want to come back to — in one place.
               </p>
             </div>
 
@@ -150,21 +123,21 @@ export default function MyCampusPage() {
         <section className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <FeatureCard
             title="Saved places"
-            description={savedPlaces.length ? `${savedPlaces.length} campus place${savedPlaces.length === 1 ? "" : "s"} saved` : "Keep useful campus locations close."}
+            description={savedText("place", "place", "places", "Keep useful campus locations close.")}
             icon={MapPin}
             action="Explore places"
             href="/explore"
           />
           <FeatureCard
             title="Saved events"
-            description={savedEvents.length ? `${savedEvents.length} event${savedEvents.length === 1 ? "" : "s"} saved` : "Save events you do not want to miss."}
+            description={savedText("event", "event", "events", "Save events you do not want to miss.")}
             icon={Bookmark}
             action="Discover events"
             href="/discover"
           />
           <FeatureCard
-            title="Joined communities"
-            description={joinedCommunities.length ? `${joinedCommunities.length} communit${joinedCommunities.length === 1 ? "y" : "ies"} joined` : "Your campus communities will live here."}
+            title="Saved communities"
+            description={savedText("community", "community", "communities", "Keep the communities you like here.")}
             icon={UsersRound}
             action="Find communities"
             href="/discover"
@@ -175,6 +148,23 @@ export default function MyCampusPage() {
           <p role="status" className="mt-3 rounded-2xl border border-amber-500/15 bg-amber-400/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-200">
             {submissionError}
           </p>
+        )}
+
+        {saved.length > 0 && (
+          <section className="mt-5 rounded-[28px] border border-white/60 bg-white/42 p-5 dark:border-white/[0.08] dark:bg-white/[0.04] sm:p-6">
+            <h2 className="text-xl font-black tracking-[-0.04em]">Saved</h2>
+            <div className="mt-4 grid gap-2 sm:grid-cols-2">
+              {saved.map((item) => (
+                <div key={`${item.kind}-${item.item_id}`} className="flex min-h-14 items-center gap-2 rounded-[18px] border border-white/60 bg-white/45 pl-4 pr-2 dark:border-white/[0.07] dark:bg-white/[0.035]">
+                  <Link href={item.href} className="min-w-0 flex-1 py-2">
+                    <p className="truncate text-sm font-black">{item.title}</p>
+                    {item.subtitle && <p className="truncate text-xs capitalize text-black/42 dark:text-white/38">{item.subtitle}</p>}
+                  </Link>
+                  <button type="button" onClick={() => void removeSaved(item)} aria-label={`Remove ${item.title}`} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-black/40 dark:text-white/40"><X size={16} /></button>
+                </div>
+              ))}
+            </div>
+          </section>
         )}
 
         <section className="mt-5 grid gap-4 lg:grid-cols-[1.08fr_.92fr]">
@@ -191,12 +181,12 @@ export default function MyCampusPage() {
               {recentPreview.length > 0 ? (
                 recentPreview.map((item) => (
                   <Link
-                    key={`${item.id}-${item.href ?? "recent"}`}
-                    href={item.href || "/my-campus"}
+                    key={item.href}
+                    href={item.href}
                     className="flex min-h-14 w-full items-center justify-between rounded-[18px] border border-white/60 bg-white/45 px-4 text-left transition active:scale-[0.99] dark:border-white/[0.07] dark:bg-white/[0.035]"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-black">{item.title ?? item.name ?? "Campus activity"}</p>
+                      <p className="truncate text-sm font-black">{item.title}</p>
                       {item.subtitle ? <p className="mt-0.5 truncate text-xs text-black/42 dark:text-white/38">{item.subtitle}</p> : null}
                     </div>
                     <ArrowRight size={16} className="shrink-0 text-black/35 dark:text-white/35" />
@@ -244,12 +234,32 @@ export default function MyCampusPage() {
             </div>
           ) : (
             <div className="mt-4 grid gap-2 sm:grid-cols-3">
-              <SubmissionTile icon={MapPin} label="Places" count={submissions.places} href="/explore/suggest-place" />
-              <SubmissionTile icon={Compass} label="Events" count={submissions.events} href="/discover/submit-event" />
-              <SubmissionTile icon={UsersRound} label="Communities" count={submissions.communities} href="/discover/submit-community" />
+              <SubmissionTile icon={MapPin} label="Places" count={submitted("place")} href="/explore/suggest-place" />
+              <SubmissionTile icon={Compass} label="Events" count={submitted("event")} href="/discover/submit-event" />
+              <SubmissionTile icon={UsersRound} label="Communities" count={submitted("community")} href="/discover/submit-community" />
             </div>
           )}
+          {submissions.length > 0 && (
+            <ul className="mt-4 space-y-2">
+              {submissions.slice(0, 20).map((item) => (
+                <li key={`${item.kind}-${item.id}`} className="rounded-[18px] border border-white/60 bg-white/45 px-4 py-3 dark:border-white/[0.07] dark:bg-white/[0.035]">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="min-w-0 truncate text-sm font-black">{item.title}</p>
+                    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-black ${item.status === "approved" ? "bg-emerald-400/15 text-emerald-800 dark:text-emerald-200" : item.status === "rejected" ? "bg-red-400/15 text-red-700 dark:text-red-300" : "bg-amber-400/15 text-amber-800 dark:text-amber-200"}`}>{STATUS_TEXT[item.status]}</span>
+                  </div>
+                  {item.note && <p className="mt-1.5 text-xs leading-5 text-black/55 dark:text-white/50">Reason: {item.note}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
+
+        {emailUpdates !== null && (
+          <label className="mt-5 flex min-h-16 cursor-pointer items-center justify-between gap-4 rounded-[24px] border border-white/60 bg-white/42 px-5 dark:border-white/[0.08] dark:bg-white/[0.04]">
+            <span className="text-sm font-black">Email me about new events and communities</span>
+            <input type="checkbox" checked={emailUpdates} onChange={() => void toggleEmails()} className="h-5 w-5 accent-[#34744c]" />
+          </label>
+        )}
       </div>
     </main>
   );

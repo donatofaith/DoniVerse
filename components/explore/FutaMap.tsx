@@ -3,6 +3,7 @@
 import {
   useEffect,
   useMemo,
+  useState,
 } from "react";
 
 import {
@@ -13,6 +14,7 @@ import {
   TileLayer,
   Tooltip,
   useMap,
+  useMapEvents,
 } from "react-leaflet";
 
 import L, {
@@ -65,7 +67,15 @@ type FutaMapProps = {
 
   routeCoordinates: [number, number][];
 
-  focusUserRequest: number;
+  /** A new object each time the student asks to be centred on themselves. */
+  focusTarget: UserLocation | null;
+
+  /** While true, a normal tap drops a pin. A long press always does. */
+  pinMode: boolean;
+  /** Shrinks existing places while a new pin is being placed. */
+  muted: boolean;
+  draftPin: { latitude: number; longitude: number } | null;
+  onDropPin: (latitude: number, longitude: number) => void;
 };
 
 const FUTA_CENTER: [number, number] = [
@@ -79,8 +89,14 @@ export default function FutaMap({
   onSelectPlace,
   userLocation,
   routeCoordinates,
-  focusUserRequest,
+  focusTarget,
+  pinMode,
+  muted,
+  draftPin,
+  onDropPin,
 }: FutaMapProps) {
+  const [zoom, setZoom] = useState(15);
+
   return (
     <div className="relative h-full w-full overflow-hidden">
       <MapContainer
@@ -93,16 +109,32 @@ export default function FutaMap({
         className="h-full w-full"
       >
         <TileLayer
-          attribution="&copy; OpenStreetMap contributors"
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          maxNativeZoom={19}
         />
 
         <MapController
           selectedPlace={selectedPlace}
-          userLocation={userLocation}
           routeCoordinates={routeCoordinates}
-          focusUserRequest={focusUserRequest}
+          focusTarget={focusTarget}
         />
+        <MapInput pinMode={pinMode} onDropPin={onDropPin} onZoom={setZoom} />
+
+        {draftPin && (
+          <Marker
+            position={[draftPin.latitude, draftPin.longitude]}
+            icon={createPlaceIcon(true, false, false)}
+            zIndexOffset={2000}
+            draggable
+            eventHandlers={{
+              dragend: (event) => {
+                const point = (event.target as L.Marker).getLatLng();
+                onDropPin(point.lat, point.lng);
+              },
+            }}
+          />
+        )}
 
         {routeCoordinates.length > 1 && (
           <>
@@ -156,11 +188,12 @@ export default function FutaMap({
             key={place.id}
             place={place}
             selected={
-              selectedPlace?.id === place.id
+              !muted && selectedPlace?.id === place.id
             }
-            onSelect={() =>
-              onSelectPlace(place)
-            }
+            compact={muted || zoom < 18}
+            onSelect={() => pinMode
+              ? onDropPin(place.latitude, place.longitude)
+              : onSelectPlace(place)}
           />
         ))}
       </MapContainer>
@@ -170,19 +203,28 @@ export default function FutaMap({
   );
 }
 
+function MapInput({ pinMode, onDropPin, onZoom }: {
+  pinMode: boolean;
+  onDropPin: (latitude: number, longitude: number) => void;
+  onZoom: (zoom: number) => void;
+}) {
+  const map = useMapEvents({
+    // Long press on a phone, right click on a computer.
+    contextmenu: (event) => onDropPin(event.latlng.lat, event.latlng.lng),
+    click: (event) => { if (pinMode) onDropPin(event.latlng.lat, event.latlng.lng); },
+    zoomend: () => onZoom(map.getZoom()),
+  });
+  return null;
+}
+
 function MapController({
   selectedPlace,
-  userLocation,
   routeCoordinates,
-  focusUserRequest,
+  focusTarget,
 }: {
   selectedPlace: MapPlace | null;
-
-  userLocation: UserLocation | null;
-
   routeCoordinates: [number, number][];
-
-  focusUserRequest: number;
+  focusTarget: UserLocation | null;
 }) {
   const map = useMap();
 
@@ -223,17 +265,12 @@ function MapController({
   ]);
 
   useEffect(() => {
-    if (
-      !userLocation ||
-      focusUserRequest === 0
-    ) {
-      return;
-    }
+    if (!focusTarget) return;
 
     map.flyTo(
       [
-        userLocation.latitude,
-        userLocation.longitude,
+        focusTarget.latitude,
+        focusTarget.longitude,
       ],
       18,
       {
@@ -242,8 +279,7 @@ function MapController({
       }
     );
   }, [
-    focusUserRequest,
-    userLocation,
+    focusTarget,
     map,
   ]);
 
@@ -253,21 +289,25 @@ function MapController({
 function PlaceMarker({
   place,
   selected,
+  compact,
   onSelect,
 }: {
   place: MapPlace;
   selected: boolean;
+  compact: boolean;
   onSelect: () => void;
 }) {
   const icon = useMemo(
     () =>
       createPlaceIcon(
         selected,
-        place.is_verified
+        place.is_verified,
+        compact
       ),
     [
       selected,
       place.is_verified,
+      compact,
     ]
   );
 
@@ -312,7 +352,7 @@ function PlaceMarker({
               </span>
             ) : (
               <span className="rounded-full bg-[#e7c75b]/15 px-2.5 py-1 text-[10px] font-bold text-[#795f13] dark:text-[#e5cd74]">
-                Candidate location
+                Pin not checked yet
               </span>
             )}
           </div>
@@ -324,8 +364,20 @@ function PlaceMarker({
 
 function createPlaceIcon(
   selected: boolean,
-  verified: boolean
+  verified: boolean,
+  compact: boolean
 ) {
+  // Zoomed out, full pins would cover each other and the building names.
+  if (compact && !selected) {
+    return L.divIcon({
+      className: "",
+      html: `<div style="padding:7px"><div style="width:14px;height:14px;border-radius:999px;background:${verified ? "#187a43" : "#7d9a88"};border:2.5px solid white;box-shadow:0 2px 6px rgba(17,55,33,.4)"></div></div>`,
+      iconSize: [28, 28],
+      iconAnchor: [14, 14],
+      popupAnchor: [0, -8],
+    });
+  }
+
   const selectedClass = selected
     ? "futago-marker-selected"
     : "";

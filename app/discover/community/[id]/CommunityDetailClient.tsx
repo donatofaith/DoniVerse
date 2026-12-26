@@ -11,10 +11,12 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
+import SaveButton from "@/components/SaveButton";
 import ShareButton from "@/components/ShareButton";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { recordRecent } from "@/lib/student-storage";
 import { supabase } from "@/lib/supabase/client";
 import { DONIVERSE_NAME } from "@/lib/brand";
 
@@ -34,6 +36,7 @@ type Community = {
 export default function CommunityDetailPage({ id }: { id: string }) {
   const router = useRouter();
   const [community, setCommunity] = useState<Community | null>(null);
+  const [placeSlug, setPlaceSlug] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -60,6 +63,11 @@ export default function CommunityDetailPage({ id }: { id: string }) {
         setCommunity(null);
       } else {
         setCommunity(data as Community);
+        recordRecent({ title: data.name, subtitle: "Community", href: `/discover/community/${data.id}` });
+        if (data.place_id) {
+          const { data: place } = await supabase.from("places").select("slug").eq("id", data.place_id).maybeSingle();
+          if (!cancelled) setPlaceSlug(place?.slug ?? null);
+        }
       }
 
       setLoading(false);
@@ -116,10 +124,13 @@ export default function CommunityDetailPage({ id }: { id: string }) {
           >
             <ArrowLeft size={18} />
           </button>
-          <div className="rounded-full border border-white/60 bg-white/48 px-4 py-2 text-xs font-black uppercase tracking-[0.11em] text-[#397151] backdrop-blur-2xl dark:border-white/10 dark:bg-white/[0.05] dark:text-[#9bedb7]">
+          <div className="hidden rounded-full border border-white/60 bg-white/48 px-4 py-2 text-xs font-black uppercase tracking-[0.11em] sm:block text-[#397151] backdrop-blur-2xl dark:border-white/10 dark:bg-white/[0.05] dark:text-[#9bedb7]">
             {DONIVERSE_NAME} Community
           </div>
-          {community && <ShareButton title={community.name} text={community.description || `${community.name} on campus`} />}
+          <div className="flex gap-2">
+            <SaveButton item={{ kind: "community", item_id: community.id, title: community.name.slice(0, 200), subtitle: community.category, href: `/discover/community/${community.id}` }} />
+            <ShareButton title={community.name} text={community.description || `${community.name} on campus`} />
+          </div>
         </header>
 
         <article className="mt-6 overflow-hidden rounded-[34px] border border-white/60 bg-white/42 shadow-[0_28px_90px_rgba(16,46,28,0.13)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/66">
@@ -202,9 +213,9 @@ export default function CommunityDetailPage({ id }: { id: string }) {
                 </a>
               )}
 
-              {community.place_id && (
+              {placeSlug && (
                 <Link
-                  href="/explore"
+                  href={`/explore?place=${encodeURIComponent(placeSlug)}`}
                   className="flex min-h-14 items-center justify-center gap-2 rounded-[18px] border border-white/65 bg-white/52 px-5 text-sm font-black text-[#214f34] backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.06] dark:text-white sm:col-span-2"
                 >
                   <Navigation size={17} /> Open campus map

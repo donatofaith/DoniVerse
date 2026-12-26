@@ -18,6 +18,7 @@ import {
   Edit3,
   ImagePlus,
   Loader2,
+  Mail,
   MapPin,
   Plus,
   RefreshCcw,
@@ -26,6 +27,7 @@ import {
   X,
 } from "lucide-react";
 
+import ReviewDialog, { type ReviewRequest } from "@/components/admin/ReviewDialog";
 import VenuePicker, { type CampusVenue } from "@/components/events/VenuePicker";
 import { supabase } from "@/lib/supabase/client";
 import { DONIVERSE_NAME } from "@/lib/brand";
@@ -58,6 +60,8 @@ type EventRow = {
   inquiry_phone: string | null;
   status: EventStatus;
   is_featured: boolean;
+  notify_students: boolean;
+  review_note: string | null;
   created_at: string;
 };
 
@@ -75,6 +79,7 @@ type EventForm = {
   inquiryName: string;
   inquiryPhone: string;
   status: EventStatus;
+  isFeatured: boolean;
 };
 
 const emptyForm: EventForm = {
@@ -91,6 +96,7 @@ const emptyForm: EventForm = {
   inquiryName: "",
   inquiryPhone: "",
   status: "approved",
+  isFeatured: false,
 };
 
 const eventTypes: EventType[] = [
@@ -146,6 +152,7 @@ export default function AdminEventsPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [currentUserId, setCurrentUserId] = useState("");
+  const [review, setReview] = useState<ReviewRequest | null>(null);
 
   const releasePosterPreview = useCallback(() => {
     if (posterPreview.startsWith("blob:")) URL.revokeObjectURL(posterPreview);
@@ -182,7 +189,7 @@ export default function AdminEventsPage() {
     const { data, error: eventsError } = await supabase
       .from("events")
       .select(
-        "id,title,slug,description,event_type,starts_at,ends_at,venue_name,venue_place_id,organizer_name,official_url,image_url,inquiry_name,inquiry_phone,status,is_featured,created_at",
+        "id,title,slug,description,event_type,starts_at,ends_at,venue_name,venue_place_id,organizer_name,official_url,image_url,inquiry_name,inquiry_phone,status,is_featured,notify_students,review_note,created_at",
       )
       .order("created_at", { ascending: false });
 
@@ -236,6 +243,7 @@ export default function AdminEventsPage() {
       inquiryName: event.inquiry_name ?? "",
       inquiryPhone: event.inquiry_phone ?? "",
       status: event.status,
+      isFeatured: event.is_featured,
     });
     setPosterFile(null);
     setPosterPreview(event.image_url ?? "");
@@ -318,8 +326,11 @@ export default function AdminEventsPage() {
         inquiry_name: form.inquiryName.trim() || null,
         inquiry_phone: form.inquiryPhone.trim() || null,
         status: form.status,
-        approved_by: form.status === "approved" ? currentUserId : null,
-        approved_at: form.status === "approved" ? new Date().toISOString() : null,
+        is_featured: form.isFeatured,
+        // Keep the original approver when an already live event is only being edited.
+        ...(form.status === "approved" && events.find((item) => item.id === editingId)?.status !== "approved"
+          ? { approved_by: currentUserId, approved_at: new Date().toISOString() }
+          : {}),
         updated_at: new Date().toISOString(),
       };
 
@@ -354,28 +365,28 @@ export default function AdminEventsPage() {
     }
   };
 
-  const changeStatus = async (event: EventRow, status: EventStatus) => {
-    if (actingId) return;
-    setActingId(event.id);
+  const confirmReview = async ({ note, notify }: { note: string; notify: boolean }) => {
+    if (!review || actingId) return;
+    setActingId(review.id);
     setError("");
     setMessage("");
 
-    const { error: updateError } = await supabase
-      .from("events")
-      .update({
-        status,
-        approved_by: status === "approved" ? currentUserId : null,
-        approved_at: status === "approved" ? new Date().toISOString() : null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", event.id);
+    const { error: reviewError } = await supabase.rpc("moderate_doniverse_content", {
+      p_kind: "event",
+      p_id: review.id,
+      p_status: review.decision === "reject" ? "rejected" : "approved",
+      p_note: note || null,
+      p_notify: notify,
+    });
 
-    if (updateError) setError(updateError.message);
+    if (reviewError) setError(reviewError.message);
     else {
-      setMessage(status === "approved" ? "Event approved and published." : "Event rejected.");
+      setMessage(review.decision === "reject" ? `“${review.title}” rejected.`
+        : review.decision === "email" ? "Email is on its way to students."
+        : notify ? `“${review.title}” is live and students are being emailed.` : `“${review.title}” is live.`);
       await loadEvents();
     }
-
+    setReview(null);
     setActingId(null);
   };
 
@@ -592,6 +603,11 @@ export default function AdminEventsPage() {
                 </Field>
               </div>
 
+              <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-[18px] border border-white/60 bg-white/45 px-4 dark:border-white/10 dark:bg-white/[0.04] md:col-span-2">
+                <span className="text-sm font-black">Feature this event</span>
+                <input type="checkbox" checked={form.isFeatured} onChange={(event) => setForm({ ...form, isFeatured: event.target.checked })} className="h-5 w-5 accent-[#34744c]" />
+              </label>
+
               <button type="submit" disabled={saving} className="md:col-span-2 flex min-h-[56px] items-center justify-center gap-2 rounded-[18px] border border-[#77b68d]/35 bg-[#dff3e5]/90 px-5 text-sm font-black text-[#17462d] disabled:opacity-60 dark:border-[#8ce6ad]/20 dark:bg-[#8ce6ad]/15 dark:text-[#a9efc1]">
                 {saving ? <Loader2 size={17} className="animate-spin" /> : <Check size={17} />}
                 {editingId ? "Save changes" : "Create event"}
@@ -613,7 +629,7 @@ export default function AdminEventsPage() {
                   <div className="flex min-w-0 gap-4">
                     {event.image_url && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={event.image_url} alt="" className="h-20 w-20 shrink-0 rounded-[16px] object-cover" />
+                      <a href={event.image_url} target="_blank" rel="noreferrer" className="shrink-0"><img src={event.image_url} alt={`Poster for ${event.title}`} className="h-28 w-24 rounded-[16px] object-cover" /></a>
                     )}
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
@@ -628,14 +644,19 @@ export default function AdminEventsPage() {
                           {event.venue_place_id ? <span className="rounded-full bg-emerald-400/10 px-2 py-0.5 text-[10px] font-black text-emerald-800 dark:text-emerald-200">Mapped</span> : null}
                         </p>
                       )}
-                      <p className="mt-2 text-xs font-semibold text-black/35 dark:text-white/35">Organiser: {event.organizer_name}</p>
+                      <p className="mt-2 text-xs font-semibold text-black/50 dark:text-white/50">Organiser: {event.organizer_name}</p>
+                      {(event.inquiry_name || event.inquiry_phone) && <p className="mt-1 text-xs text-black/50 dark:text-white/50">Contact: {[event.inquiry_name, event.inquiry_phone].filter(Boolean).join(", ")}</p>}
+                      {event.official_url && <a href={event.official_url} target="_blank" rel="noreferrer" className="mt-1 block break-all text-xs font-bold text-[#286140] underline dark:text-[#9bedb7]">{event.official_url}</a>}
+                      {event.description && <p className="mt-2 max-w-xl whitespace-pre-line text-sm leading-6 text-black/60 dark:text-white/55">{event.description}</p>}
+                      {event.status === "rejected" && event.review_note && <p className="mt-2 text-xs font-semibold text-red-700 dark:text-red-300">Reason given: {event.review_note}</p>}
                     </div>
                   </div>
 
                   <div className="flex flex-wrap gap-2 md:justify-end">
                     <button onClick={() => openEdit(event)} className="flex min-h-10 items-center gap-2 rounded-[14px] border border-white/60 bg-white/45 px-3 text-xs font-black dark:border-white/10 dark:bg-white/[0.05]"><Edit3 size={14} /> Edit</button>
-                    {event.status !== "approved" && <button disabled={actingId === event.id} onClick={() => void changeStatus(event, "approved")} className="flex min-h-10 items-center gap-2 rounded-[14px] border border-emerald-500/20 bg-emerald-400/10 px-3 text-xs font-black text-emerald-800 dark:text-emerald-200"><Check size={14} /> Approve</button>}
-                    {event.status !== "rejected" && <button disabled={actingId === event.id} onClick={() => void changeStatus(event, "rejected")} className="flex min-h-10 items-center gap-2 rounded-[14px] border border-amber-500/20 bg-amber-400/10 px-3 text-xs font-black text-amber-800 dark:text-amber-200"><X size={14} /> Reject</button>}
+                    {event.status !== "approved" && <button disabled={actingId === event.id} onClick={() => setReview({ id: event.id, title: event.title, decision: "approve" })} className="flex min-h-10 items-center gap-2 rounded-[14px] border border-emerald-500/20 bg-emerald-400/10 px-3 text-xs font-black text-emerald-800 dark:text-emerald-200"><Check size={14} /> Approve</button>}
+                    {event.status === "approved" && !event.notify_students && new Date(event.starts_at) > new Date() && <button disabled={actingId === event.id} onClick={() => setReview({ id: event.id, title: event.title, decision: "email" })} className="flex min-h-10 items-center gap-2 rounded-[14px] border border-white/60 bg-white/45 px-3 text-xs font-black dark:border-white/10 dark:bg-white/[0.05]"><Mail size={14} /> Email students</button>}
+                    {event.status !== "rejected" && <button disabled={actingId === event.id} onClick={() => setReview({ id: event.id, title: event.title, decision: "reject" })} className="flex min-h-10 items-center gap-2 rounded-[14px] border border-amber-500/20 bg-amber-400/10 px-3 text-xs font-black text-amber-800 dark:text-amber-200"><X size={14} /> Reject</button>}
                     <button disabled={actingId === event.id} onClick={() => void deleteEvent(event)} className="flex min-h-10 items-center gap-2 rounded-[14px] border border-red-400/15 bg-red-400/[0.07] px-3 text-xs font-black text-red-700 dark:text-red-300"><Trash2 size={14} /> Delete</button>
                   </div>
                 </div>
@@ -644,6 +665,14 @@ export default function AdminEventsPage() {
           )}
         </section>
       </div>
+      {review && (
+        <ReviewDialog
+          request={review}
+          busy={actingId !== null}
+          onCancel={() => setReview(null)}
+          onConfirm={(options) => void confirmReview(options)}
+        />
+      )}
     </main>
   );
 }

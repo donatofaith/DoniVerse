@@ -133,6 +133,15 @@ function makeSlug(value: string) {
     .slice(0, 90);
 }
 
+/** Set once, when the place is created. Shared links use it, so a rename must not change it. */
+function uniqueSlug(name: string, places: { slug: string }[]) {
+  const base = makeSlug(name) || "place";
+  const taken = new Set(places.map((place) => place.slug));
+  let slug = base;
+  for (let suffix = 2; taken.has(slug); suffix += 1) slug = `${base}-${suffix}`;
+  return slug;
+}
+
 function parseAliases(value: string) {
   return [...new Set(value.split(",").map((item) => item.trim()).filter(Boolean))];
 }
@@ -288,7 +297,6 @@ export default function AdminPlacesPage() {
 
     const payload = {
       name,
-      slug: makeSlug(name),
       category: form.category,
       short_name: form.shortName.trim() || null,
       description: form.description.trim() || null,
@@ -311,7 +319,7 @@ export default function AdminPlacesPage() {
         if (updateError) throw updateError;
         setMessage("Place updated.");
       } else {
-        const { error: insertError } = await supabase.from("places").insert({ ...payload, created_by: userId });
+        const { error: insertError } = await supabase.from("places").insert({ ...payload, slug: uniqueSlug(name, places), created_by: userId });
         if (insertError) throw insertError;
         setMessage(`Place added to ${DONIVERSE_NAME}.`);
       }
@@ -455,7 +463,7 @@ export default function AdminPlacesPage() {
             <p className="text-xs text-black/35 dark:text-white/35">{places.filter((place) => place.is_active).length} active</p>
           </div>
 
-          <div className="mt-3 grid gap-3 md:grid-cols-2">
+          <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-[repeat(2,minmax(0,1fr))]">
             {filteredPlaces.map((place) => (
               <article key={place.id} className="rounded-[22px] border border-white/60 bg-white/40 p-4 backdrop-blur-xl dark:border-white/8 dark:bg-white/[0.035]">
                 <div className="flex items-start justify-between gap-3">

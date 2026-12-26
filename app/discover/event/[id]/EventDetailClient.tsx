@@ -11,11 +11,13 @@ import {
   Navigation,
   UserRound,
 } from "lucide-react";
+import SaveButton from "@/components/SaveButton";
 import ShareButton from "@/components/ShareButton";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { recordRecent } from "@/lib/student-storage";
 import { supabase } from "@/lib/supabase/client";
 import { DONIVERSE_NAME } from "@/lib/brand";
 
@@ -66,6 +68,7 @@ export default function EventDetailPage({ id }: { id: string }) {
         setVenueSlug(null);
       } else {
         setEvent(data as EventDetail);
+        recordRecent({ title: data.title, subtitle: "Event", href: `/discover/event/${data.id}` });
         if (data.venue_place_id) {
           const { data: place } = await supabase
             .from("places")
@@ -145,10 +148,13 @@ export default function EventDetailPage({ id }: { id: string }) {
           >
             <ArrowLeft size={18} />
           </button>
-          <div className="rounded-full border border-white/60 bg-white/48 px-4 py-2 text-xs font-black uppercase tracking-[0.11em] text-[#397151] backdrop-blur-2xl dark:border-white/10 dark:bg-white/[0.05] dark:text-[#9bedb7]">
+          <div className="hidden rounded-full border border-white/60 bg-white/48 px-4 py-2 text-xs font-black uppercase tracking-[0.11em] sm:block text-[#397151] backdrop-blur-2xl dark:border-white/10 dark:bg-white/[0.05] dark:text-[#9bedb7]">
             {DONIVERSE_NAME} Event
           </div>
-          {event && <ShareButton title={event.title} text={event.description || `${event.title} on FUTA campus`} />}
+          <div className="flex gap-2">
+            <SaveButton item={{ kind: "event", item_id: event.id, title: event.title.slice(0, 200), subtitle: date, href: `/discover/event/${event.id}` }} />
+            <ShareButton title={event.title} text={event.description || `${event.title} on FUTA campus`} />
+          </div>
         </header>
 
         <article className="mt-6 overflow-hidden rounded-[34px] border border-white/60 bg-white/42 shadow-[0_28px_90px_rgba(16,46,28,0.13)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/66">

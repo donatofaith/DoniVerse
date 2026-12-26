@@ -24,6 +24,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import AdminAccessChip from "@/components/AdminAccessChip";
 import PWAInstallCard from "@/components/PWAInstallCard";
 import { DONIVERSE_NAME, DONIVERSE_STORAGE_KEYS, DONIVERSE_TAGLINE } from "@/lib/brand";
+import { clearRecent, loadJourney } from "@/lib/student-storage";
 import { supabase } from "@/lib/supabase/client";
 
 const MotionLink = motion(Link);
@@ -39,7 +40,7 @@ const quickActions = [
     title: "My Department",
     subtitle: "Find your department",
     icon: Building2,
-    href: "/explore",
+    href: "/explore?department=mine",
   },
   {
     title: "Get Help",
@@ -80,6 +81,7 @@ type HomeProfile = {
   department: string;
   level: string;
   isGuest: boolean;
+  hasDepartment?: boolean;
 };
 
 function getGreeting(hour: number) {
@@ -111,20 +113,11 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      try {
-        const saved = window.localStorage.getItem(DONIVERSE_STORAGE_KEYS.fresherJourney);
-        const statuses: unknown = saved ? JSON.parse(saved) : {};
-        if (statuses && typeof statuses === "object" && !Array.isArray(statuses)) {
-          setJourneyCompleted(
-            Object.values(statuses).filter((status) => status === "completed").length,
-          );
-        }
-      } catch {
-        setJourneyCompleted(0);
-      }
-    }, 0);
-    return () => window.clearTimeout(timer);
+    let cancelled = false;
+    void loadJourney().then((statuses) => {
+      if (!cancelled) setJourneyCompleted(Object.values(statuses).filter((status) => status === "completed").length);
+    });
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
@@ -176,6 +169,7 @@ export default function HomePage() {
         department,
         level: profileRow?.level ? `${profileRow.level} Level` : "Level not set",
         isGuest: false,
+        hasDepartment: department !== "Department not set",
       });
     }
 
@@ -208,6 +202,7 @@ export default function HomePage() {
       return;
     }
 
+    clearRecent();
     await supabase.auth.signOut();
     window.localStorage.removeItem(DONIVERSE_STORAGE_KEYS.guestMode);
     router.replace("/auth");
@@ -437,7 +432,7 @@ export default function HomePage() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-extrabold">{action.title}</p>
-                    <p className="mt-1 text-xs text-black/43 dark:text-white/40">{action.subtitle}</p>
+                    <p className="mt-1 text-xs text-black/43 dark:text-white/40">{action.title === "My Department" && profile.hasDepartment ? profile.department : action.subtitle}</p>
                   </div>
                   <ChevronRight size={16} className="text-black/25 transition group-hover:translate-x-1 dark:text-white/25" />
                 </Link>

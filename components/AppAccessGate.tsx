@@ -14,6 +14,7 @@ const openRoutes = new Set([
   "/auth/callback",
   "/onboarding",
   "/reset-password",
+  "/unsubscribe",
   "/help",
 ]);
 const immersiveRoutes = new Set(["/auth", "/auth/callback", "/reset-password"]);

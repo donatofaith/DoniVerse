@@ -49,7 +49,7 @@ In Supabase Dashboard → Database → Webhooks, create both webhooks below.
 - Method: `POST`
 - Add the service-role authorization header using the Supabase Dashboard option for the service key.
 
-The function ignores ordinary edits. It only broadcasts when content first changes into `approved` status (or is inserted already approved).
+The function ignores ordinary edits and plain approvals. It only emails students when an admin ticks **Also email students** or presses **Email students**, which sets `notify_students` on an approved item. Each item is emailed once. A failed send can be resumed from the admin dashboard. Run `supabase/launch-v1.sql` first: it adds the columns, the unsubscribe list and the resend function.
 
 ## 4. What users receive
 

@@ -16,6 +16,7 @@ import {
   Users,
 } from "lucide-react";
 
+import AdminOverview from "@/components/admin/AdminOverview";
 import { supabase } from "@/lib/supabase/client";
 import { DONIVERSE_NAME } from "@/lib/brand";
 
@@ -103,6 +104,12 @@ export default function AdminPage() {
     const cleanedEmail = email.trim().toLowerCase();
     if (!cleanedEmail) {
       setError(`Enter the email address of a registered ${DONIVERSE_NAME} user.`);
+      return;
+    }
+
+    const me = admins.find((admin) => admin.user_id === currentUserId);
+    if (newRole !== "super_admin" && me?.email?.toLowerCase() === cleanedEmail) {
+      setError("That's your own account. Another super admin has to change your role.");
       return;
     }
 
@@ -232,6 +239,8 @@ export default function AdminPage() {
             </div>
           </div>
         </section>
+
+        <AdminOverview />
 
         <nav aria-label="Admin tools" className="mt-5 grid gap-3 sm:grid-cols-2">
           {adminTools.map(({ href, icon: Icon, label, description }) => (

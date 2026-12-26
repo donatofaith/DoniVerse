@@ -18,8 +18,13 @@ const navItems = [
   { label: "Help", icon: HeartHandshake, href: "/help" },
 ];
 
+// Screens with one job, where the bar would cover the main button.
+const HIDDEN_ON = ["/auth", "/onboarding", "/reset-password", "/unsubscribe", "/offline", "/admin"];
+
 export default function AppBottomNavigation() {
   const pathname = usePathname();
+
+  if (HIDDEN_ON.some((path) => pathname === path || pathname.startsWith(`${path}/`))) return null;
 
   return (
     <div className="fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-0 right-0 z-[100] px-3 sm:bottom-5">

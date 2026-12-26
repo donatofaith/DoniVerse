@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { DONIVERSE_NAME, DONIVERSE_STORAGE_KEYS, DONIVERSE_TAGLINE } from "@/lib/brand";
+import { safeReturnPath } from "@/lib/auth-return";
 import { supabase } from "@/lib/supabase/client";
 
 type AuthMode = "signup" | "signin";
@@ -93,7 +94,7 @@ export default function AuthPage() {
       .eq("id", userId)
       .maybeSingle();
 
-    router.replace(profile?.onboarding_completed ? "/" : "/onboarding");
+    router.replace(profile?.onboarding_completed ? safeReturnPath(window.location.search) ?? "/" : "/onboarding");
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -140,6 +141,14 @@ export default function AuthPage() {
           return;
         }
 
+        // Supabase hides duplicates: an existing email returns a user with no identities and sends nothing.
+        if (data.user && data.user.identities?.length === 0) {
+          setMode("signin");
+          setPassword("");
+          setError("You already have an account with this email. Sign in, or use Forgot password.");
+          return;
+        }
+
         setConfirmEmail(cleanedEmail);
         setViewMode("confirm");
         setResendSeconds(RESEND_COOLDOWN_SECONDS);
@@ -154,6 +163,12 @@ export default function AuthPage() {
         password,
       });
 
+      if (signInError?.code === "email_not_confirmed") {
+        setConfirmEmail(cleanedEmail);
+        setViewMode("confirm");
+        setError("Confirm your email first. Open the link we sent you, or send a new one.");
+        return;
+      }
       if (signInError) throw signInError;
       if (!data.user) throw new Error("We could not sign you in. Please try again.");
 
@@ -218,7 +233,7 @@ export default function AuthPage() {
 
   return (
     <main className="min-h-[100dvh] overflow-hidden bg-[#08110c] text-white">
-      <CampusBackdrop />
+      <CampusBackdrop dark />
       <div className="relative min-h-[100dvh]">
 
         <div className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-[1220px] flex-col px-4 pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(16px,env(safe-area-inset-top))] sm:px-6 lg:grid lg:grid-cols-[1.05fr_.95fr] lg:gap-12 lg:px-10">
