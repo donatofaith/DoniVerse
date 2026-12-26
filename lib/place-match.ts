@@ -27,7 +27,7 @@ function findExact<T extends Named>(places: T[], name: string, shortName: string
     places.find((place) => key(place.name) === target) ??
     places.find((place) => (place.aliases ?? []).some((alias) => key(alias) === target)) ??
     (short
-      ? places.find((place) =>
+      ? places.find((place) => place.category === "academic" &&
           [place.short_name ?? "", ...(place.aliases ?? [])].some((label) => key(label) === short))
       : undefined)
   );

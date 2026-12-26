@@ -56,21 +56,21 @@ const popularPlaces = [
     category: "Study",
     icon: Library,
     label: "Popular",
-    slug: "futa-library",
+    slug: "albert-ilemobade-library",
   },
   {
     name: "Health Centre",
     category: "Health",
     icon: ShieldPlus,
     label: "Essential",
-    slug: "health-centre",
+    slug: "university-health-centre",
   },
   {
     name: "Student Affairs",
     category: "Student Services",
     icon: GraduationCap,
     label: "Useful",
-    slug: "student-affairs",
+    slug: "student-affairs-division",
   },
 ];
 

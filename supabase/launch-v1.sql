@@ -1,7 +1,7 @@
 -- DoniVerse version 1 launch migration
 -- Run LAST, after every other file in this folder, in the Supabase SQL editor.
 -- Safe to run more than once. It only adds things, so the currently live app keeps working.
--- Order: 1) this file  2) deploy broadcast-approved-content  3) deploy the app.
+-- Order: 1) security-hardening.sql, then this file  2) deploy broadcast-approved-content  3) deploy the app.
 
 begin;
 
@@ -360,15 +360,99 @@ grant select, insert, update, delete on table public.journey_progress to authent
 -- to see whether an older, wider policy still needs removing.
 -- ---------------------------------------------------------------------------
 alter table public.profiles enable row level security;
-drop policy if exists "DoniVerse students read own profile" on public.profiles;
-create policy "DoniVerse students read own profile" on public.profiles
-for select to authenticated using (id = auth.uid());
-drop policy if exists "DoniVerse students create own profile" on public.profiles;
-create policy "DoniVerse students create own profile" on public.profiles
-for insert to authenticated with check (id = auth.uid());
-drop policy if exists "DoniVerse students update own profile" on public.profiles;
-create policy "DoniVerse students update own profile" on public.profiles
-for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
-grant select, insert, update on table public.profiles to authenticated;
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'profiles' and cmd in ('SELECT', 'ALL')) then
+    create policy "Users can view their own profile" on public.profiles for select to authenticated using ((select auth.uid()) = id);
+  end if;
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'profiles' and cmd in ('INSERT', 'ALL')) then
+    create policy "Users can create their own profile" on public.profiles for insert to authenticated with check ((select auth.uid()) = id);
+  end if;
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'profiles' and cmd in ('UPDATE', 'ALL')) then
+    create policy "Users can update their own profile" on public.profiles for update to authenticated
+      using ((select auth.uid()) = id) with check ((select auth.uid()) = id);
+  end if;
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- 7. Email webhook: runs only when an admin asks to email students
+-- The live project posts to the edge function through pg_net with its own secret.
+-- ---------------------------------------------------------------------------
+create table if not exists public.notification_internal_config (
+  id smallint primary key check (id = 1),
+  webhook_secret text not null default encode(extensions.gen_random_bytes(32), 'hex'),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+insert into public.notification_internal_config (id) values (1) on conflict (id) do nothing;
+alter table public.notification_internal_config enable row level security;
+revoke all on table public.notification_internal_config from public, anon, authenticated;
+grant select on table public.notification_internal_config to service_role;
+
+create or replace function public.dispatch_doniverse_approval_notification()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_secret text;
+begin
+  if not (new.status = 'approved' and new.notify_students) then return new; end if;
+  if tg_op = 'UPDATE' then
+    if old.status = 'approved' and old.notify_students then return new; end if;
+  end if;
+
+  select webhook_secret into v_secret from public.notification_internal_config where id = 1;
+  if v_secret is null then return new; end if;
+
+  perform net.http_post(
+    url := 'https://besnedzamawzqeggbscl.supabase.co/functions/v1/broadcast-approved-content',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-doniverse-webhook', v_secret),
+    body := jsonb_build_object(
+      'type', tg_op, 'table', tg_table_name, 'schema', tg_table_schema, 'record', to_jsonb(new),
+      'old_record', case when tg_op = 'UPDATE' then to_jsonb(old) end
+    ),
+    timeout_milliseconds := 5000
+  );
+  return new;
+end;
+$$;
+revoke all on function public.dispatch_doniverse_approval_notification() from public, anon, authenticated;
+
+drop trigger if exists doniverse_event_approval_notification on public.events;
+create trigger doniverse_event_approval_notification
+after insert or update of status, notify_students on public.events
+for each row execute function public.dispatch_doniverse_approval_notification();
+drop trigger if exists doniverse_community_approval_notification on public.communities;
+create trigger doniverse_community_approval_notification
+after insert or update of status, notify_students on public.communities
+for each row execute function public.dispatch_doniverse_approval_notification();
+
+-- ---------------------------------------------------------------------------
+-- 8. Visitors who are not signed in have no use for the admin functions.
+-- Each one already checks who is calling; this closes the door as well.
+-- ---------------------------------------------------------------------------
+do $$
+declare f regprocedure;
+begin
+  for f in
+    select p.oid::regprocedure from pg_proc p
+    where p.pronamespace = 'public'::regnamespace and p.prosecdef
+      and p.proname in ('is_doniverse_admin','is_doniverse_super_admin','is_futago_admin','is_futago_super_admin',
+        'list_doniverse_admins','list_futago_admins','set_doniverse_admin_by_email','set_futago_admin_by_email',
+        'remove_doniverse_admin','remove_futago_admin')
+  loop
+    execute format('revoke all on function %s from public, anon', f);
+    execute format('grant execute on function %s to authenticated', f);
+  end loop;
+  for f in
+    select p.oid::regprocedure from pg_proc p
+    where p.pronamespace = 'public'::regnamespace
+      and p.proname in ('handle_new_user','auto_publish_admin_place_suggestion','log_doniverse_admin_activity')
+  loop
+    execute format('revoke all on function %s from public, anon, authenticated', f);
+  end loop;
+end $$;
 
 commit;

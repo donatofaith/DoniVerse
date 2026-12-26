@@ -254,14 +254,22 @@ Deno.serve(async (request) => {
     return Response.json({ error: "Missing notification environment variables" }, { status: 500 });
   }
 
-  const authorization = request.headers.get("authorization");
-  if (authorization !== `Bearer ${serviceRoleKey}`) {
-    return Response.json({ error: "Unauthorized webhook" }, { status: 401 });
-  }
-
   const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+
+  // The database trigger signs each call with a secret only it and this function can read.
+  const { data: config, error: configError } = await supabaseAdmin
+    .from("notification_internal_config")
+    .select("webhook_secret")
+    .eq("id", 1)
+    .single();
+  if (configError || !config?.webhook_secret) {
+    return Response.json({ error: "Notification webhook is not configured" }, { status: 500 });
+  }
+  if (request.headers.get("x-doniverse-webhook") !== config.webhook_secret) {
+    return Response.json({ error: "Unauthorized webhook" }, { status: 401 });
+  }
 
   let payload: WebhookPayload;
   try {

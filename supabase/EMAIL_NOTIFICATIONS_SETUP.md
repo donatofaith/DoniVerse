@@ -11,7 +11,7 @@ Run `supabase/email-notifications.sql` in the Supabase SQL editor.
 Deploy:
 
 ```bash
-supabase functions deploy broadcast-approved-content
+supabase functions deploy broadcast-approved-content --no-verify-jwt
 ```
 
 The function uses the built-in Supabase server secrets plus these additional secrets:
@@ -25,29 +25,9 @@ supabase secrets set DONIVERSE_APP_URL="https://YOUR-LIVE-DONIVERSE-DOMAIN"
 
 `BREVO_SENDER_EMAIL` must be a sender/domain already verified in Brevo.
 
-## 3. Create two Supabase Database Webhooks
+## 3. Webhook
 
-In Supabase Dashboard → Database → Webhooks, create both webhooks below.
-
-### Event approval webhook
-
-- Name: `doniverse-event-approval-email`
-- Table: `public.events`
-- Events: `INSERT` and `UPDATE`
-- Webhook target: Supabase Edge Function
-- Function: `broadcast-approved-content`
-- Method: `POST`
-- Add the service-role authorization header using the Supabase Dashboard option for the service key.
-
-### Community approval webhook
-
-- Name: `doniverse-community-approval-email`
-- Table: `public.communities`
-- Events: `INSERT` and `UPDATE`
-- Webhook target: Supabase Edge Function
-- Function: `broadcast-approved-content`
-- Method: `POST`
-- Add the service-role authorization header using the Supabase Dashboard option for the service key.
+`supabase/launch-v1.sql` creates the triggers on `events` and `communities`. They call the function through the `pg_net` extension, signed with the secret in `notification_internal_config`. Don't add Dashboard webhooks as well, or each item is sent twice.
 
 The function ignores ordinary edits and plain approvals. It only emails students when an admin ticks **Also email students** or presses **Email students**, which sets `notify_students` on an approved item. Each item is emailed once. A failed send can be resumed from the admin dashboard. Run `supabase/launch-v1.sql` first: it adds the columns, the unsubscribe list and the resend function.
 
