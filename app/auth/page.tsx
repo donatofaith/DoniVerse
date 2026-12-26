@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useState } from "react";
+import CampusBackdrop from "@/components/CampusBackdrop";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -16,15 +17,13 @@ import {
   UserRound,
 } from "lucide-react";
 
-import { FUTAGO_GUEST_KEY } from "@/components/AppAccessGate";
+import { DONIVERSE_NAME, DONIVERSE_STORAGE_KEYS, DONIVERSE_TAGLINE } from "@/lib/brand";
+import { safeReturnPath } from "@/lib/auth-return";
 import { supabase } from "@/lib/supabase/client";
 
 type AuthMode = "signup" | "signin";
 type ViewMode = "auth" | "forgot" | "confirm";
 
-const FUTA_CAMPUS_IMAGE =
-  "https://upload.wikimedia.org/wikipedia/commons/2/29/Federal_University_of_Technology%2C_Akure%2C_Ondo_State11.jpg";
-const FUTA_CAMPUS_VIDEO = "/futago-auth-campus.mp4";
 const RESEND_COOLDOWN_SECONDS = 60;
 
 function confirmationRedirectUrl() {
@@ -33,7 +32,6 @@ function confirmationRedirectUrl() {
 
 export default function AuthPage() {
   const router = useRouter();
-  const videoRef = useRef<HTMLVideoElement>(null);
   const [mode, setMode] = useState<AuthMode>("signup");
   const [viewMode, setViewMode] = useState<ViewMode>("auth");
   const [fullName, setFullName] = useState("");
@@ -44,25 +42,7 @@ export default function AuthPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [videoReady, setVideoReady] = useState(false);
   const [resendSeconds, setResendSeconds] = useState(0);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-
-    video.muted = true;
-    const tryPlay = () => {
-      void video.play().catch(() => {
-        // The poster image remains visible if autoplay is unavailable.
-      });
-    };
-
-    if (video.readyState >= 2) tryPlay();
-    else video.addEventListener("canplay", tryPlay, { once: true });
-
-    return () => video.removeEventListener("canplay", tryPlay);
-  }, []);
 
   useEffect(() => {
     if (resendSeconds <= 0) return;
@@ -88,7 +68,7 @@ export default function AuthPage() {
 
   const continueAsGuest = () => {
     if (loading) return;
-    window.localStorage.setItem(FUTAGO_GUEST_KEY, "1");
+    window.localStorage.setItem(DONIVERSE_STORAGE_KEYS.guestMode, "1");
     router.replace("/");
   };
 
@@ -106,7 +86,7 @@ export default function AuthPage() {
   };
 
   const goAfterSignIn = async (userId: string) => {
-    window.localStorage.removeItem(FUTAGO_GUEST_KEY);
+    window.localStorage.removeItem(DONIVERSE_STORAGE_KEYS.guestMode);
 
     const { data: profile } = await supabase
       .from("profiles")
@@ -114,7 +94,7 @@ export default function AuthPage() {
       .eq("id", userId)
       .maybeSingle();
 
-    router.replace(profile?.onboarding_completed ? "/" : "/onboarding");
+    router.replace(profile?.onboarding_completed ? safeReturnPath(window.location.search) ?? "/" : "/onboarding");
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -161,6 +141,14 @@ export default function AuthPage() {
           return;
         }
 
+        // Supabase hides duplicates: an existing email returns a user with no identities and sends nothing.
+        if (data.user && data.user.identities?.length === 0) {
+          setMode("signin");
+          setPassword("");
+          setError("You already have an account with this email. Sign in, or use Forgot password.");
+          return;
+        }
+
         setConfirmEmail(cleanedEmail);
         setViewMode("confirm");
         setResendSeconds(RESEND_COOLDOWN_SECONDS);
@@ -175,6 +163,12 @@ export default function AuthPage() {
         password,
       });
 
+      if (signInError?.code === "email_not_confirmed") {
+        setConfirmEmail(cleanedEmail);
+        setViewMode("confirm");
+        setError("Confirm your email first. Open the link we sent you, or send a new one.");
+        return;
+      }
       if (signInError) throw signInError;
       if (!data.user) throw new Error("We could not sign you in. Please try again.");
 
@@ -239,28 +233,8 @@ export default function AuthPage() {
 
   return (
     <main className="min-h-[100dvh] overflow-hidden bg-[#08110c] text-white">
+      <CampusBackdrop dark />
       <div className="relative min-h-[100dvh]">
-        <div
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${FUTA_CAMPUS_IMAGE})` }}
-          aria-hidden="true"
-        />
-        <video
-          ref={videoRef}
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${videoReady ? "opacity-100" : "opacity-0"}`}
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          poster={FUTA_CAMPUS_IMAGE}
-          onCanPlay={() => setVideoReady(true)}
-          onPlaying={() => setVideoReady(true)}
-          aria-hidden="true"
-        >
-          <source src={FUTA_CAMPUS_VIDEO} type="video/mp4" />
-        </video>
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(5,15,10,0.22)_0%,rgba(5,15,10,0.46)_40%,rgba(5,15,10,0.90)_100%)]" aria-hidden="true" />
 
         <div className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-[1220px] flex-col px-4 pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(16px,env(safe-area-inset-top))] sm:px-6 lg:grid lg:grid-cols-[1.05fr_.95fr] lg:gap-12 lg:px-10">
           <section className="flex min-h-[38vh] flex-col justify-between pb-8 lg:min-h-[100dvh] lg:py-10">
@@ -270,8 +244,8 @@ export default function AuthPage() {
                   <GraduationCap size={22} />
                 </div>
                 <div>
-                  <p className="text-xl font-black tracking-[-0.045em]">FUTAGO</p>
-                  <p className="text-[11px] text-white/55">Know where to go.</p>
+                  <p className="text-xl font-black tracking-[-0.045em]">{DONIVERSE_NAME}</p>
+                  <p className="text-[11px] text-white/55">{DONIVERSE_TAGLINE}</p>
                 </div>
               </div>
 
@@ -289,7 +263,7 @@ export default function AuthPage() {
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#a0efbb]">Your campus companion</p>
               <h1 className="mt-4 max-w-[620px] text-[43px] font-black leading-[0.94] tracking-[-0.06em] sm:text-[58px] lg:text-[72px]">
                 Welcome to
-                <span className="block text-[#a0efbb]">FUTAGO.</span>
+                <span className="block text-[#a0efbb]">{DONIVERSE_NAME}.</span>
               </h1>
               <p className="mt-5 max-w-md text-sm leading-6 text-white/62 sm:text-[15px]">
                 Find your way around campus, follow your student journey and stay connected to campus life.
@@ -300,7 +274,7 @@ export default function AuthPage() {
           </section>
 
           <section className="flex flex-1 items-end pb-2 lg:items-center lg:py-12">
-            <div className="w-full rounded-[30px] border border-white/15 bg-[#08110c]/55 p-4 shadow-[0_30px_100px_rgba(0,0,0,0.35)] backdrop-blur-3xl sm:p-6 lg:p-7">
+            <div className="w-full rounded-[30px] border border-white/15 bg-[#08110c]/55 p-4 shadow-[0_30px_100px_rgba(0,0,0,0.35)] backdrop-blur-sm sm:p-6 lg:p-7">
               <div className="mb-6 flex items-center justify-between gap-4 lg:mb-8">
                 <button
                   type="button"
@@ -423,7 +397,7 @@ function AuthView({
         {mode === "signup" ? "Create your account" : "Welcome back"}
       </p>
       <h2 className="mt-2 text-[30px] font-black tracking-[-0.05em] sm:text-[36px]">
-        {mode === "signup" ? "Make FUTAGO yours." : "Sign in to FUTAGO."}
+        {mode === "signup" ? `Make ${DONIVERSE_NAME} yours.` : `Sign in to ${DONIVERSE_NAME}.`}
       </h2>
       <p className="mt-2 max-w-md text-sm leading-6 text-white/50">
         {mode === "signup"

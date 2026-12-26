@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -20,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { supabase } from "@/lib/supabase/client";
+import { DONIVERSE_NAME } from "@/lib/brand";
 
 const PlacePinPicker = dynamic(() => import("@/components/admin/PlacePinPicker"), {
   ssr: false,
@@ -131,6 +133,15 @@ function makeSlug(value: string) {
     .slice(0, 90);
 }
 
+/** Set once, when the place is created. Shared links use it, so a rename must not change it. */
+function uniqueSlug(name: string, places: { slug: string }[]) {
+  const base = makeSlug(name) || "place";
+  const taken = new Set(places.map((place) => place.slug));
+  let slug = base;
+  for (let suffix = 2; taken.has(slug); suffix += 1) slug = `${base}-${suffix}`;
+  return slug;
+}
+
 function parseAliases(value: string) {
   return [...new Set(value.split(",").map((item) => item.trim()).filter(Boolean))];
 }
@@ -201,7 +212,8 @@ export default function AdminPlacesPage() {
   }, [router]);
 
   useEffect(() => {
-    void loadPlaces();
+    const timer = window.setTimeout(() => void loadPlaces(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadPlaces]);
 
   const filteredPlaces = useMemo(() => {
@@ -285,7 +297,6 @@ export default function AdminPlacesPage() {
 
     const payload = {
       name,
-      slug: makeSlug(name),
       category: form.category,
       short_name: form.shortName.trim() || null,
       description: form.description.trim() || null,
@@ -308,9 +319,9 @@ export default function AdminPlacesPage() {
         if (updateError) throw updateError;
         setMessage("Place updated.");
       } else {
-        const { error: insertError } = await supabase.from("places").insert({ ...payload, created_by: userId });
+        const { error: insertError } = await supabase.from("places").insert({ ...payload, slug: uniqueSlug(name, places), created_by: userId });
         if (insertError) throw insertError;
-        setMessage("Place added to DoniVerse.");
+        setMessage(`Place added to ${DONIVERSE_NAME}.`);
       }
 
       setFormOpen(false);
@@ -355,7 +366,7 @@ export default function AdminPlacesPage() {
     }
   };
 
-  const useExternalResult = (place: RemotePlace) => {
+  const applyExternalResult = (place: RemotePlace) => {
     setForm((current) => ({
       ...current,
       name: current.name || place.name,
@@ -370,9 +381,9 @@ export default function AdminPlacesPage() {
   if (loading) {
     return (
       <main className="flex min-h-[100dvh] items-center justify-center bg-transparent px-5 text-[#102017] dark:text-white">
-        <div className="rounded-[26px] border border-white/60 bg-white/55 px-7 py-6 text-center shadow-xl backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/70">
+        <div className="rounded-[26px] border border-white/60 bg-white/55 px-7 py-6 text-center shadow-xl backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/70">
           <Loader2 className="mx-auto animate-spin" size={22} />
-          <p className="mt-3 text-sm font-bold">Opening DoniVerse Places...</p>
+          <p className="mt-3 text-sm font-bold">Opening {DONIVERSE_NAME} Places...</p>
         </div>
       </main>
     );
@@ -381,12 +392,12 @@ export default function AdminPlacesPage() {
   if (accessDenied) {
     return (
       <main className="flex min-h-[100dvh] items-center justify-center bg-transparent px-5 text-[#102017] dark:text-white">
-        <div className="w-full max-w-md rounded-[30px] border border-white/60 bg-white/55 p-6 text-center shadow-xl backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/72">
+        <div className="w-full max-w-md rounded-[30px] border border-white/60 bg-white/55 p-6 text-center shadow-xl backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/72">
           <ShieldCheck className="mx-auto text-[#397151] dark:text-[#9bedb7]" size={30} />
           <h1 className="mt-4 text-2xl font-black">Admin access required</h1>
-          <p className="mt-2 text-sm text-black/50 dark:text-white/45">Only DoniVerse administrators can manage campus places.</p>
+          <p className="mt-2 text-sm text-black/50 dark:text-white/45">Only {DONIVERSE_NAME} administrators can manage campus places.</p>
           <button onClick={() => router.replace("/")} className="mt-5 min-h-12 rounded-[16px] bg-white/60 px-5 text-sm font-extrabold dark:bg-white/[0.08]">
-            Back to DoniVerse
+            Back to {DONIVERSE_NAME}
           </button>
         </div>
       </main>
@@ -397,14 +408,9 @@ export default function AdminPlacesPage() {
     <main className="relative min-h-[100dvh] bg-transparent pb-28 text-[#102017] dark:text-white">
       <div className="mx-auto w-full max-w-[1120px] px-4 pt-[max(16px,env(safe-area-inset-top))] sm:px-6 md:px-8">
         <header className="flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => router.push("/admin")}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/65 bg-white/50 backdrop-blur-2xl dark:border-white/10 dark:bg-white/[0.06]"
-            aria-label="Back to admin"
-          >
+          <Link href="/admin" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/65 bg-white/50 backdrop-blur-2xl dark:border-white/10 dark:bg-white/[0.06]" aria-label="Back to admin">
             <ArrowLeft size={18} />
-          </button>
+          </Link>
 
           <button
             type="button"
@@ -415,10 +421,10 @@ export default function AdminPlacesPage() {
           </button>
         </header>
 
-        <section className="mt-6 rounded-[32px] border border-white/60 bg-white/46 p-5 shadow-[0_26px_80px_rgba(16,46,28,0.10)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/62 sm:p-7">
+        <section className="mt-6 rounded-[32px] border border-white/60 bg-white/46 p-5 shadow-[0_26px_80px_rgba(16,46,28,0.10)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/62 sm:p-7">
           <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.14em] text-[#397151] dark:text-[#9bedb7]">DoniVerse Places</p>
+              <p className="text-xs font-black uppercase tracking-[0.14em] text-[#397151] dark:text-[#9bedb7]">{DONIVERSE_NAME} Places</p>
               <h1 className="mt-2 text-[36px] font-black leading-none tracking-[-0.055em] sm:text-[48px]">Build the campus map.</h1>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-black/50 dark:text-white/45">
                 Add permanent campus locations, correct their map pins and store the names students actually use.
@@ -441,7 +447,7 @@ export default function AdminPlacesPage() {
           </div>
         )}
 
-        <section className="mt-5 rounded-[28px] border border-white/60 bg-white/42 p-4 shadow-[0_20px_60px_rgba(16,46,28,0.08)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/58 sm:p-5">
+        <section className="mt-5 rounded-[28px] border border-white/60 bg-white/42 p-4 shadow-[0_20px_60px_rgba(16,46,28,0.08)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/58 sm:p-5">
           <div className="flex min-h-[54px] items-center gap-3 rounded-[18px] border border-white/65 bg-white/48 px-4 dark:border-white/10 dark:bg-[#101914]/70">
             <Search size={18} className="text-black/35 dark:text-white/35" />
             <input
@@ -457,7 +463,7 @@ export default function AdminPlacesPage() {
             <p className="text-xs text-black/35 dark:text-white/35">{places.filter((place) => place.is_active).length} active</p>
           </div>
 
-          <div className="mt-3 grid gap-3 md:grid-cols-2">
+          <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-[repeat(2,minmax(0,1fr))]">
             {filteredPlaces.map((place) => (
               <article key={place.id} className="rounded-[22px] border border-white/60 bg-white/40 p-4 backdrop-blur-xl dark:border-white/8 dark:bg-white/[0.035]">
                 <div className="flex items-start justify-between gap-3">
@@ -509,11 +515,11 @@ export default function AdminPlacesPage() {
 
       {formOpen && (
         <div className="fixed inset-0 z-[120] overflow-y-auto bg-black/38 p-3 backdrop-blur-sm sm:p-5">
-          <div className="mx-auto my-3 w-full max-w-[900px] rounded-[30px] border border-white/60 bg-[#f6f8f4]/95 p-4 shadow-[0_30px_100px_rgba(0,0,0,0.28)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0a130e]/96 sm:p-6">
+          <div className="mx-auto my-3 w-full max-w-[900px] rounded-[30px] border border-white/60 bg-[#f6f8f4]/95 p-4 shadow-[0_30px_100px_rgba(0,0,0,0.28)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0a130e]/96 sm:p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-black uppercase tracking-[0.13em] text-[#397151] dark:text-[#9bedb7]">{form.id ? "Edit place" : "New place"}</p>
-                <h2 className="mt-1 text-2xl font-black tracking-[-0.04em]">{form.id ? form.name : "Add to DoniVerse"}</h2>
+                <h2 className="mt-1 text-2xl font-black tracking-[-0.04em]">{form.id ? form.name : `Add to ${DONIVERSE_NAME}`}</h2>
               </div>
               <button type="button" onClick={() => setFormOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/[0.05] dark:bg-white/[0.06]" aria-label="Close">
                 <X size={17} />
@@ -566,7 +572,7 @@ export default function AdminPlacesPage() {
                 {mapResults.length > 0 && (
                   <div className="mt-3 space-y-2">
                     {mapResults.slice(0, 5).map((place) => (
-                      <button key={place.id} type="button" onClick={() => useExternalResult(place)} className="flex w-full items-center justify-between gap-3 rounded-[16px] border border-white/60 bg-white/55 p-3 text-left dark:border-white/10 dark:bg-white/[0.05]">
+                      <button key={place.id} type="button" onClick={() => applyExternalResult(place)} className="flex w-full items-center justify-between gap-3 rounded-[16px] border border-white/60 bg-white/55 p-3 text-left dark:border-white/10 dark:bg-white/[0.05]">
                         <div className="min-w-0">
                           <p className="truncate text-sm font-black">{place.name}</p>
                           <p className="mt-1 line-clamp-1 text-xs text-black/40 dark:text-white/38">{place.subtitle}</p>
@@ -599,7 +605,7 @@ export default function AdminPlacesPage() {
 
               <button type="submit" disabled={saving} className="flex min-h-[58px] w-full items-center justify-center gap-2 rounded-[18px] bg-[#dff3e5] text-sm font-black text-[#17462d] shadow-sm disabled:opacity-60 dark:bg-[#8ce6ad]/15 dark:text-[#a9efc1]">
                 {saving ? <Loader2 size={18} className="animate-spin" /> : <MapPin size={18} />}
-                {saving ? "Saving..." : form.id ? "Save changes" : "Add place to DoniVerse"}
+                {saving ? "Saving..." : form.id ? "Save changes" : `Add place to ${DONIVERSE_NAME}`}
               </button>
             </form>
           </div>

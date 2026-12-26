@@ -17,7 +17,8 @@ import {
   Sparkles,
   WalletCards,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { loadJourney, saveJourney } from "@/lib/student-storage";
 import { useEffect, useMemo, useState } from "react";
 
 type StepStatus = "not_started" | "in_progress" | "completed";
@@ -35,10 +36,6 @@ type JourneyStep = {
   icon: React.ElementType;
   note?: string;
 };
-
-const STORAGE_KEY = "futago-fresher-journey-v1";
-const FUTA_CAMPUS_IMAGE =
-  "https://upload.wikimedia.org/wikipedia/commons/2/29/Federal_University_of_Technology%2C_Akure%2C_Ondo_State11.jpg";
 
 const STATUS_LABELS: Record<StepStatus, string> = {
   not_started: "Not started",
@@ -172,30 +169,20 @@ const steps: JourneyStep[] = [
 ];
 
 export default function JourneyPage() {
-  const router = useRouter();
   const [statuses, setStatuses] = useState<Record<string, StepStatus>>({});
   const [openStep, setOpenStep] = useState<string>(steps[0].id);
   const [ready, setReady] = useState(false);
+  const [syncFailed, setSyncFailed] = useState(false);
 
   useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(STORAGE_KEY);
-      if (stored) setStatuses(JSON.parse(stored) as Record<string, StepStatus>);
-    } catch {
-      // Use default progress when local storage is unavailable.
-    } finally {
+    let cancelled = false;
+    void loadJourney().then((stored) => {
+      if (cancelled) return;
+      setStatuses(stored);
       setReady(true);
-    }
+    });
+    return () => { cancelled = true; };
   }, []);
-
-  useEffect(() => {
-    if (!ready) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(statuses));
-    } catch {
-      // Keep current-session progress if storage is unavailable.
-    }
-  }, [ready, statuses]);
 
   const completedCount = useMemo(
     () => steps.filter((step) => (statuses[step.id] ?? "not_started") === "completed").length,
@@ -205,36 +192,27 @@ export default function JourneyPage() {
   const progress = Math.round((completedCount / steps.length) * 100);
 
   const cycleStatus = (id: string) => {
-    setStatuses((current) => {
-      const status = current[id] ?? "not_started";
-      return { ...current, [id]: NEXT_STATUS[status] };
-    });
+    // Wait for saved progress, or an early tap would overwrite it.
+    if (!ready) return;
+    const next = { ...statuses, [id]: NEXT_STATUS[statuses[id] ?? "not_started"] };
+    setStatuses(next);
+    void saveJourney(next).then((synced) => setSyncFailed(!synced));
   };
 
   return (
     <main className="relative min-h-[100dvh] overflow-x-hidden bg-[#e9efe9] pb-32 text-[#102017] dark:bg-[#050b07] dark:text-white">
-      <div
-        className="pointer-events-none fixed inset-0 bg-cover bg-center opacity-[0.23] dark:opacity-[0.16]"
-        style={{ backgroundImage: `url(${FUTA_CAMPUS_IMAGE})` }}
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none fixed inset-0 bg-[linear-gradient(180deg,rgba(244,248,244,0.80)_0%,rgba(236,243,238,0.92)_40%,rgba(228,237,231,0.97)_100%)] dark:bg-[linear-gradient(180deg,rgba(5,11,7,0.72)_0%,rgba(5,11,7,0.90)_42%,rgba(5,11,7,0.97)_100%)]"
-        aria-hidden="true"
-      />
       <div className="pointer-events-none fixed -right-24 top-20 h-72 w-72 rounded-full bg-[#8fddb0]/25 blur-[110px]" aria-hidden="true" />
       <div className="pointer-events-none fixed -left-24 bottom-28 h-72 w-72 rounded-full bg-[#e4c469]/18 blur-[120px]" aria-hidden="true" />
 
       <div className="relative mx-auto w-full max-w-[1180px] px-4 pb-8 pt-[max(16px,env(safe-area-inset-top))] sm:px-6 md:px-8 lg:px-10">
-        <header className="flex items-center justify-between gap-3 rounded-[24px] border border-white/60 bg-white/45 p-3 shadow-[0_16px_50px_rgba(22,53,34,0.08)] backdrop-blur-3xl dark:border-white/[0.09] dark:bg-white/[0.04]">
-          <button
-            type="button"
-            onClick={() => router.push("/")}
+        <header className="flex items-center justify-between gap-3 rounded-[24px] border border-white/60 bg-white/45 p-3 shadow-[0_16px_50px_rgba(22,53,34,0.08)] backdrop-blur-sm dark:border-white/[0.09] dark:bg-white/[0.04]">
+          <Link
+            href="/"
             className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-full border border-white/65 bg-white/55 text-[#183624] shadow-sm backdrop-blur-xl transition active:scale-95 dark:border-white/[0.08] dark:bg-white/[0.06] dark:text-white"
             aria-label="Back to home"
           >
             <ArrowLeft size={19} />
-          </button>
+          </Link>
 
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px] border border-white/60 bg-white/55 text-[#245c3b] shadow-sm backdrop-blur-xl dark:border-white/[0.08] dark:bg-white/[0.06] dark:text-[#9ae9b6]">
@@ -252,7 +230,7 @@ export default function JourneyPage() {
         </header>
 
         <section className="mt-5 grid gap-4 lg:grid-cols-[1.25fr_.75fr]">
-          <div className="relative overflow-hidden rounded-[32px] border border-white/55 bg-white/34 p-6 shadow-[0_28px_90px_rgba(16,46,28,0.11)] backdrop-blur-3xl sm:p-8 dark:border-white/[0.09] dark:bg-white/[0.045]">
+          <div className="relative overflow-hidden rounded-[32px] border border-white/55 bg-white/34 p-6 shadow-[0_28px_90px_rgba(16,46,28,0.11)] backdrop-blur-sm sm:p-8 dark:border-white/[0.09] dark:bg-white/[0.045]">
             <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full border border-white/35" />
             <div className="pointer-events-none absolute -right-2 top-10 h-32 w-32 rounded-full bg-[#8ce6ad]/18 blur-2xl" />
 
@@ -282,7 +260,7 @@ export default function JourneyPage() {
             </div>
           </div>
 
-          <aside className="rounded-[32px] border border-white/55 bg-white/34 p-6 shadow-[0_24px_70px_rgba(16,46,28,0.09)] backdrop-blur-3xl dark:border-white/[0.08] dark:bg-white/[0.04]">
+          <aside className="rounded-[32px] border border-white/55 bg-white/34 p-6 shadow-[0_24px_70px_rgba(16,46,28,0.09)] backdrop-blur-sm dark:border-white/[0.08] dark:bg-white/[0.04]">
             <div className="flex items-start gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] border border-white/60 bg-white/50 text-[#34744c] shadow-sm backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#8ce6ad]/10 dark:text-[#8ce6ad]">
                 <CheckCircle2 size={19} />
@@ -319,6 +297,12 @@ export default function JourneyPage() {
             </p>
           </div>
 
+          {syncFailed && (
+            <p role="status" className="mb-3 rounded-2xl border border-amber-500/15 bg-amber-400/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-200">
+              Saved on this device only. We&apos;ll need a connection to save it to your account.
+            </p>
+          )}
+
           <div className="space-y-3">
             {steps.map((step) => {
               const status = statuses[step.id] ?? "not_started";
@@ -328,7 +312,7 @@ export default function JourneyPage() {
               return (
                 <article
                   key={step.id}
-                  className="overflow-hidden rounded-[26px] border border-white/55 bg-white/38 shadow-[0_16px_48px_rgba(16,46,28,0.07)] backdrop-blur-3xl dark:border-white/[0.075] dark:bg-white/[0.04]"
+                  className="overflow-hidden rounded-[26px] border border-white/55 bg-white/38 shadow-[0_16px_48px_rgba(16,46,28,0.07)] backdrop-blur-sm dark:border-white/[0.075] dark:bg-white/[0.04]"
                 >
                   <div className="flex items-start gap-3 p-4 sm:p-5">
                     <button

@@ -1,13 +1,14 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Check,
-  ChevronRight,
   Edit3,
   Loader2,
+  Mail,
   Plus,
   RefreshCcw,
   Search,
@@ -17,8 +18,10 @@ import {
   X,
 } from "lucide-react";
 
+import ReviewDialog, { type ReviewRequest } from "@/components/admin/ReviewDialog";
 import VenuePicker, { type CampusVenue } from "@/components/events/VenuePicker";
 import { supabase } from "@/lib/supabase/client";
+import { DONIVERSE_NAME } from "@/lib/brand";
 
 type CommunityStatus = "draft" | "pending" | "approved" | "rejected";
 type CommunityCategory =
@@ -43,6 +46,9 @@ type CommunityRow = {
   official_url: string | null;
   status: CommunityStatus;
   is_verified: boolean;
+  image_url: string | null;
+  notify_students: boolean;
+  review_note: string | null;
   created_at: string;
 };
 
@@ -55,7 +61,9 @@ type CommunityForm = {
   contactUrl: string;
   officialUrl: string;
   status: CommunityStatus;
+  notifyStudents: boolean;
   isVerified: boolean;
+  imageUrl: string | null;
 };
 
 const categories: { value: CommunityCategory; label: string }[] = [
@@ -78,7 +86,9 @@ const emptyForm: CommunityForm = {
   contactUrl: "",
   officialUrl: "",
   status: "approved",
+  notifyStudents: true,
   isVerified: false,
+  imageUrl: null,
 };
 
 function slugify(value: string) {
@@ -108,6 +118,7 @@ export default function AdminCommunitiesPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<CommunityForm>(emptyForm);
   const [saving, setSaving] = useState(false);
+  const [review, setReview] = useState<ReviewRequest | null>(null);
   const [actingId, setActingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -139,7 +150,7 @@ export default function AdminCommunitiesPage() {
     const { data, error: communitiesError } = await supabase
       .from("communities")
       .select(
-        "id,name,slug,category,description,location_name,place_id,contact_url,official_url,status,is_verified,created_at",
+        "id,name,slug,category,description,location_name,place_id,contact_url,official_url,status,is_verified,image_url,notify_students,review_note,created_at",
       )
       .order("created_at", { ascending: false });
 
@@ -154,7 +165,8 @@ export default function AdminCommunitiesPage() {
   }, [router]);
 
   useEffect(() => {
-    void loadCommunities();
+    const timer = window.setTimeout(() => void loadCommunities(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadCommunities]);
 
   const visibleCommunities = useMemo(() => {
@@ -198,7 +210,9 @@ export default function AdminCommunitiesPage() {
       contactUrl: community.contact_url ?? "",
       officialUrl: community.official_url ?? "",
       status: community.status,
+      notifyStudents: community.status === "approved" ? community.notify_students : true,
       isVerified: community.is_verified,
+      imageUrl: community.image_url,
     });
     setEditorOpen(true);
     setError("");
@@ -226,7 +240,9 @@ export default function AdminCommunitiesPage() {
         contact_url: form.contactUrl.trim() || null,
         official_url: form.officialUrl.trim() || null,
         status: form.status,
+        notify_students: form.notifyStudents,
         is_verified: form.isVerified,
+        image_url: form.imageUrl,
         updated_at: new Date().toISOString(),
       };
 
@@ -257,23 +273,28 @@ export default function AdminCommunitiesPage() {
     }
   };
 
-  const changeStatus = async (community: CommunityRow, status: CommunityStatus) => {
-    if (actingId) return;
-    setActingId(community.id);
+  const confirmReview = async ({ note, notify }: { note: string; notify: boolean }) => {
+    if (!review || actingId) return;
+    setActingId(review.id);
     setError("");
     setMessage("");
 
-    const { error: updateError } = await supabase
-      .from("communities")
-      .update({ status, updated_at: new Date().toISOString() })
-      .eq("id", community.id);
+    const { error: reviewError } = await supabase.rpc("moderate_doniverse_content", {
+      p_kind: "community",
+      p_id: review.id,
+      p_status: review.decision === "reject" ? "rejected" : "approved",
+      p_note: note || null,
+      p_notify: notify,
+    });
 
-    if (updateError) setError(updateError.message);
+    if (reviewError) setError(reviewError.message);
     else {
-      setMessage(status === "approved" ? "Community published." : `Community marked ${status}.`);
+      setMessage(review.decision === "reject" ? `“${review.title}” rejected.`
+        : review.decision === "email" ? "Email is on its way to students."
+        : notify ? `“${review.title}” is live and students are being emailed.` : `“${review.title}” is live.`);
       await loadCommunities();
     }
-
+    setReview(null);
     setActingId(null);
   };
 
@@ -298,7 +319,7 @@ export default function AdminCommunitiesPage() {
   if (loading) {
     return (
       <main className="flex min-h-[100dvh] items-center justify-center bg-transparent px-5 text-[#102017] dark:text-white">
-        <div className="rounded-[26px] border border-white/60 bg-white/55 px-7 py-6 text-center shadow-xl backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/70">
+        <div className="rounded-[26px] border border-white/60 bg-white/55 px-7 py-6 text-center shadow-xl backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/70">
           <Loader2 className="mx-auto animate-spin" size={22} />
           <p className="mt-3 text-sm font-bold">Loading communities...</p>
         </div>
@@ -309,7 +330,7 @@ export default function AdminCommunitiesPage() {
   if (accessDenied) {
     return (
       <main className="flex min-h-[100dvh] items-center justify-center bg-transparent px-5 text-[#102017] dark:text-white">
-        <div className="w-full max-w-md rounded-[30px] border border-white/60 bg-white/55 p-6 text-center shadow-xl backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/72">
+        <div className="w-full max-w-md rounded-[30px] border border-white/60 bg-white/55 p-6 text-center shadow-xl backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/72">
           <ShieldCheck className="mx-auto text-[#397151] dark:text-[#9bedb7]" size={30} />
           <h1 className="mt-4 text-2xl font-black">Admin access required</h1>
           <button
@@ -317,7 +338,7 @@ export default function AdminCommunitiesPage() {
             onClick={() => router.replace("/")}
             className="mt-5 min-h-12 rounded-[16px] bg-white/60 px-5 text-sm font-extrabold dark:bg-white/[0.06]"
           >
-            Back to DoniVerse
+            Back to {DONIVERSE_NAME}
           </button>
         </div>
       </main>
@@ -328,14 +349,9 @@ export default function AdminCommunitiesPage() {
     <main className="relative min-h-[100dvh] bg-transparent pb-16 text-[#102017] dark:text-white">
       <div className="mx-auto w-full max-w-[1120px] px-4 pb-10 pt-[max(16px,env(safe-area-inset-top))] sm:px-6 md:px-8">
         <header className="flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => router.push("/admin")}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/65 bg-white/50 backdrop-blur-2xl dark:border-white/10 dark:bg-white/[0.06]"
-            aria-label="Back to admin"
-          >
+          <Link href="/admin" className="flex h-11 w-11 items-center justify-center rounded-full border border-white/65 bg-white/50 backdrop-blur-2xl dark:border-white/10 dark:bg-white/[0.06]" aria-label="Back to admin">
             <ArrowLeft size={18} />
-          </button>
+          </Link>
           <button
             type="button"
             onClick={() => void loadCommunities()}
@@ -345,11 +361,11 @@ export default function AdminCommunitiesPage() {
           </button>
         </header>
 
-        <section className="mt-6 rounded-[32px] border border-white/60 bg-white/45 p-5 shadow-[0_26px_80px_rgba(16,46,28,0.10)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/62 sm:p-7 md:p-8">
+        <section className="mt-6 rounded-[32px] border border-white/60 bg-white/45 p-5 shadow-[0_26px_80px_rgba(16,46,28,0.10)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/62 sm:p-7 md:p-8">
           <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
             <div>
               <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.14em] text-[#397151] dark:text-[#9bedb7]">
-                <Users size={16} /> DoniVerse Communities
+                <Users size={16} /> {DONIVERSE_NAME} Communities
               </div>
               <h1 className="mt-2 text-[34px] font-black leading-none tracking-[-0.055em] sm:text-[46px]">Manage communities.</h1>
               <p className="mt-3 max-w-xl text-sm leading-6 text-black/50 dark:text-white/45">
@@ -374,7 +390,7 @@ export default function AdminCommunitiesPage() {
           </div>
         </section>
 
-        <section className="mt-5 rounded-[28px] border border-white/60 bg-white/42 p-4 shadow-[0_20px_60px_rgba(16,46,28,0.08)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/58 sm:p-5">
+        <section className="mt-5 rounded-[28px] border border-white/60 bg-white/42 p-4 shadow-[0_20px_60px_rgba(16,46,28,0.08)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/58 sm:p-5">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div className="flex min-h-[52px] flex-1 items-center gap-3 rounded-[17px] border border-white/65 bg-white/48 px-4 dark:border-white/10 dark:bg-[#101914]/70">
               <Search size={17} className="text-black/35 dark:text-white/35" />
@@ -416,8 +432,14 @@ export default function AdminCommunitiesPage() {
             visibleCommunities.map((community) => (
               <article
                 key={community.id}
-                className="rounded-[26px] border border-white/60 bg-white/42 p-5 shadow-[0_18px_55px_rgba(16,46,28,0.08)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/58"
+                className="rounded-[26px] border border-white/60 bg-white/42 p-5 shadow-[0_18px_55px_rgba(16,46,28,0.08)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/58"
               >
+                {community.image_url && (
+                  <a href={community.image_url} target="_blank" rel="noreferrer" className="mb-4 block">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={community.image_url} alt={`Submitted for ${community.name}`} className="max-h-56 w-full rounded-[18px] object-cover" />
+                  </a>
+                )}
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -433,13 +455,16 @@ export default function AdminCommunitiesPage() {
                     </div>
                     <h2 className="mt-3 text-xl font-black tracking-[-0.035em]">{community.name}</h2>
                     {community.description && (
-                      <p className="mt-2 line-clamp-3 text-sm leading-6 text-black/48 dark:text-white/42">{community.description}</p>
+                      <p className="mt-2 whitespace-pre-line text-sm leading-6 text-black/60 dark:text-white/55">{community.description}</p>
                     )}
                     {community.location_name && (
                       <p className="mt-3 text-xs font-semibold text-black/38 dark:text-white/34">{community.location_name}</p>
                     )}
+                    {[community.contact_url, community.official_url].filter((url): url is string => Boolean(url)).map((url) => (
+                      <a key={url} href={url} target="_blank" rel="noreferrer" className="mt-1 block break-all text-xs font-bold text-[#286140] underline dark:text-[#9bedb7]">{url}</a>
+                    ))}
+                    {community.status === "rejected" && community.review_note && <p className="mt-2 text-xs font-semibold text-red-700 dark:text-red-300">Reason given: {community.review_note}</p>}
                   </div>
-                  <ChevronRight size={18} className="mt-1 shrink-0 text-black/25 dark:text-white/25" />
                 </div>
 
                 <div className="mt-5 flex flex-wrap gap-2 border-t border-white/55 pt-4 dark:border-white/[0.06]">
@@ -455,10 +480,21 @@ export default function AdminCommunitiesPage() {
                     <button
                       type="button"
                       disabled={actingId === community.id}
-                      onClick={() => void changeStatus(community, "approved")}
+                      onClick={() => setReview({ id: community.id, title: community.name, decision: "approve" })}
                       className="flex min-h-10 items-center gap-2 rounded-[14px] bg-emerald-400/14 px-3 text-xs font-black text-emerald-800 dark:text-emerald-200"
                     >
                       <Check size={14} /> Approve
+                    </button>
+                  )}
+
+                  {community.status === "approved" && !community.notify_students && (
+                    <button
+                      type="button"
+                      disabled={actingId === community.id}
+                      onClick={() => setReview({ id: community.id, title: community.name, decision: "email" })}
+                      className="flex min-h-10 items-center gap-2 rounded-[14px] border border-white/60 bg-white/50 px-3 text-xs font-black dark:border-white/10 dark:bg-white/[0.05]"
+                    >
+                      <Mail size={14} /> Email students
                     </button>
                   )}
 
@@ -466,7 +502,7 @@ export default function AdminCommunitiesPage() {
                     <button
                       type="button"
                       disabled={actingId === community.id}
-                      onClick={() => void changeStatus(community, "rejected")}
+                      onClick={() => setReview({ id: community.id, title: community.name, decision: "reject" })}
                       className="flex min-h-10 items-center gap-2 rounded-[14px] bg-amber-400/12 px-3 text-xs font-black text-amber-800 dark:text-amber-200"
                     >
                       <X size={14} /> Reject
@@ -495,7 +531,7 @@ export default function AdminCommunitiesPage() {
 
       {editorOpen && (
         <div className="fixed inset-0 z-[150] overflow-y-auto bg-black/45 p-4 backdrop-blur-sm sm:p-6">
-          <div className="mx-auto my-4 w-full max-w-2xl rounded-[30px] border border-white/65 bg-[#f4f7f3]/96 p-5 shadow-[0_30px_100px_rgba(0,0,0,0.24)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#08110c]/96 sm:p-7">
+          <div className="mx-auto my-4 w-full max-w-2xl rounded-[30px] border border-white/65 bg-[#f4f7f3]/96 p-5 shadow-[0_30px_100px_rgba(0,0,0,0.24)] backdrop-blur-sm dark:border-white/10 dark:bg-[#08110c]/96 sm:p-7">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-black uppercase tracking-[0.12em] text-[#397151] dark:text-[#9bedb7]">
@@ -520,7 +556,7 @@ export default function AdminCommunitiesPage() {
                 <input
                   value={form.name}
                   onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
-                  placeholder="e.g. DoniVerse Developers Club"
+                  placeholder={`e.g. ${DONIVERSE_NAME} Developers Club`}
                   className="input-shell"
                   maxLength={140}
                 />
@@ -598,10 +634,17 @@ export default function AdminCommunitiesPage() {
                 </Field>
               </div>
 
+              {form.status === "approved" && communities.find((item) => item.id === editingId)?.status !== "approved" && (
+                <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-[18px] border border-white/60 bg-white/45 px-4 dark:border-white/10 dark:bg-white/[0.04]">
+                  <span className="text-sm font-black">Email students who agreed to updates</span>
+                  <input type="checkbox" checked={form.notifyStudents} onChange={(event) => setForm((current) => ({ ...current, notifyStudents: event.target.checked }))} className="h-5 w-5 accent-[#34744c]" />
+                </label>
+              )}
+
               <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-[18px] border border-white/60 bg-white/45 px-4 dark:border-white/10 dark:bg-white/[0.04]">
                 <div>
                   <p className="text-sm font-black">Verified community</p>
-                  <p className="mt-0.5 text-xs text-black/40 dark:text-white/35">Show students that DoniVerse has verified this listing.</p>
+                  <p className="mt-0.5 text-xs text-black/40 dark:text-white/35">Show students that {DONIVERSE_NAME} has verified this listing.</p>
                 </div>
                 <input
                   type="checkbox"
@@ -610,6 +653,14 @@ export default function AdminCommunitiesPage() {
                   className="h-5 w-5 accent-[#34744c]"
                 />
               </label>
+
+              {form.imageUrl && (
+                <div className="flex items-center gap-4 rounded-[18px] border border-white/60 bg-white/45 p-3 dark:border-white/10 dark:bg-white/[0.04]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={form.imageUrl} alt="Community" className="h-20 w-28 rounded-[14px] object-cover" />
+                  <button type="button" onClick={() => setForm((current) => ({ ...current, imageUrl: null }))} className="min-h-11 rounded-[14px] border border-red-400/15 bg-red-400/[0.07] px-4 text-xs font-black text-red-700 dark:text-red-300">Remove image</button>
+                </div>
+              )}
 
               <button
                 type="submit"
@@ -622,6 +673,14 @@ export default function AdminCommunitiesPage() {
             </form>
           </div>
         </div>
+      )}
+      {review && (
+        <ReviewDialog
+          request={review}
+          busy={actingId !== null}
+          onCancel={() => setReview(null)}
+          onConfirm={(options) => void confirmReview(options)}
+        />
       )}
     </main>
   );

@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 
 import { supabase } from "@/lib/supabase/client";
+import { DONIVERSE_NAME } from "@/lib/brand";
 
 type SchoolRow = {
   id: number;
@@ -73,6 +74,7 @@ export default function OnboardingPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [editingExistingProfile, setEditingExistingProfile] = useState(false);
+  const [emailUpdates, setEmailUpdates] = useState(false);
 
   const loadProfile = useCallback(async () => {
     setLoading(true);
@@ -101,8 +103,8 @@ export default function OnboardingPage() {
         .order("name"),
     ]);
 
-    if (profileResult.error || !profileResult.data) {
-      setError("We could not load your FUTAGO profile.");
+    if (profileResult.error) {
+      setError(`We could not load your ${DONIVERSE_NAME} profile.`);
       setLoading(false);
       return;
     }
@@ -113,7 +115,8 @@ export default function OnboardingPage() {
       return;
     }
 
-    const profile = profileResult.data as ProfileRow;
+    // New accounts may not have a row yet. Saving creates it.
+    const profile = (profileResult.data ?? {}) as Partial<ProfileRow>;
     const loadedSchools = (schoolResult.data ?? []) as SchoolRow[];
     const loadedDepartments = (departmentResult.data ?? []) as DepartmentRow[];
     const hasCurrentEngineering = loadedSchools.some((school) =>
@@ -152,7 +155,8 @@ export default function OnboardingPage() {
   }, [router]);
 
   useEffect(() => {
-    void loadProfile();
+    const timer = window.setTimeout(() => void loadProfile(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadProfile]);
 
   const visibleDepartments = useMemo(
@@ -177,7 +181,7 @@ export default function OnboardingPage() {
     if (!schoolId) return setError("Choose your school.");
     if (!departmentId) return setError("Choose your department.");
     if (!level) return setError("Choose your level.");
-    if (!studentStatus) return setError("Choose your student status.");
+    if (!resolvedStatus) return setError("Choose your student status.");
 
     setSaving(true);
 
@@ -190,29 +194,36 @@ export default function OnboardingPage() {
       return;
     }
 
-    const { error: saveError } = await supabase
-      .from("profiles")
-      .update({
-        full_name: cleanedName,
-        matric_number: cleanedMatric || null,
-        school_id: Number(schoolId),
-        department_id: Number(departmentId),
-        level: Number(level),
-        student_status: resolvedStatus,
-        onboarding_completed: true,
-      })
-      .eq("id", session.user.id);
+    const values = {
+      full_name: cleanedName,
+      matric_number: cleanedMatric || null,
+      school_id: Number(schoolId),
+      department_id: Number(departmentId),
+      level: Number(level),
+      student_status: resolvedStatus,
+      onboarding_completed: true,
+    };
+    const { data: updated, error: updateError } = await supabase
+      .from("profiles").update(values).eq("id", session.user.id).select("id");
+    let saveError = updateError;
+    // An update that matches no row reports success, so check before moving on.
+    if (!saveError && !updated?.length) {
+      saveError = (await supabase.from("profiles").insert({ id: session.user.id, ...values })).error;
+    }
 
     if (saveError) {
       const normalized = saveError.message.toLowerCase();
       setError(
         normalized.includes("duplicate") || normalized.includes("unique")
-          ? "That matric number is already connected to another FUTAGO account."
+          ? `That matric number is already connected to another ${DONIVERSE_NAME} account.`
           : "We could not save your profile. Please try again.",
       );
       setSaving(false);
       return;
     }
+
+    // Only asked during setup. If this doesn't save, Home asks again.
+    if (!editingExistingProfile) await supabase.rpc("set_doniverse_email_updates", { p_enabled: emailUpdates });
 
     router.replace("/");
     router.refresh();
@@ -221,7 +232,7 @@ export default function OnboardingPage() {
   if (loading) {
     return (
       <main className="flex min-h-[100dvh] items-center justify-center bg-transparent px-4 text-[#102017] dark:text-white">
-        <div className="rounded-[26px] border border-white/60 bg-white/55 px-7 py-6 text-center shadow-xl backdrop-blur-3xl dark:border-white/10 dark:bg-white/[0.05]">
+        <div className="rounded-[26px] border border-white/60 bg-white/55 px-7 py-6 text-center shadow-xl backdrop-blur-sm dark:border-white/10 dark:bg-white/[0.05]">
           <Loader2 className="mx-auto animate-spin" size={22} />
           <p className="mt-3 text-sm font-bold">Loading your profile...</p>
         </div>
@@ -247,22 +258,22 @@ export default function OnboardingPage() {
               <GraduationCap size={18} />
             </div>
             <div className="min-w-0 pr-1">
-              <p className="truncate text-sm font-black">FUTAGO</p>
+              <p className="truncate text-sm font-black">{DONIVERSE_NAME}</p>
               <p className="truncate text-[10px] text-black/40 dark:text-white/35">Student profile</p>
             </div>
           </div>
         </header>
 
-        <section className="mt-5 rounded-[26px] border border-white/65 bg-white/46 p-4 shadow-[0_26px_80px_rgba(26,58,39,0.1)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0c1511]/45 min-[375px]:p-5 sm:mt-7 sm:rounded-[32px] sm:p-7 md:p-8">
+        <section className="mt-5 rounded-[26px] border border-white/65 bg-white/46 p-4 shadow-[0_26px_80px_rgba(26,58,39,0.1)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0c1511]/45 min-[375px]:p-5 sm:mt-7 sm:rounded-[32px] sm:p-7 md:p-8">
           <div className="max-w-2xl">
             <p className="text-[11px] font-black uppercase tracking-[0.15em] text-[#3c7854] dark:text-[#9bedb7] sm:text-xs">
               {editingExistingProfile ? "Profile" : "Student setup"}
             </p>
             <h1 className="mt-2 text-[30px] font-black leading-[0.98] tracking-[-0.055em] min-[375px]:text-[34px] sm:text-[46px]">
-              {editingExistingProfile ? "Keep your details up to date." : "Make FUTAGO yours."}
+              {editingExistingProfile ? "Keep your details up to date." : `Make ${DONIVERSE_NAME} yours.`}
             </h1>
             <p className="mt-3 max-w-xl text-sm leading-6 text-black/48 dark:text-white/42">
-              Your school, department and level help FUTAGO personalise your campus experience.
+              Your school, department and level help {DONIVERSE_NAME} personalise your campus experience.
             </p>
           </div>
 
@@ -326,13 +337,14 @@ export default function OnboardingPage() {
                     <button
                       key={item}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => {
                         setLevel(String(item));
                         if (item === 100) setStudentStatus("fresher");
                       }}
                       className={`min-h-12 min-w-0 rounded-[16px] border px-1 text-sm font-black transition active:scale-[0.98] ${
                         active
-                          ? "border-[#79b98f]/40 bg-[#dff3e5]/80 text-[#245c3a] shadow-sm dark:border-[#8ce6ad]/20 dark:bg-[#8ce6ad]/15 dark:text-[#a9efc1]"
+                          ? "border-transparent bg-[#174d31] text-white shadow-sm dark:bg-[#9bedb7] dark:text-[#0b2717]"
                           : "border-white/65 bg-white/40 text-black/45 backdrop-blur-xl dark:border-white/8 dark:bg-white/[0.035] dark:text-white/40"
                       }`}
                     >
@@ -357,10 +369,11 @@ export default function OnboardingPage() {
                     <button
                       key={status}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => setStudentStatus(status)}
                       className={`min-h-12 min-w-0 rounded-[16px] border px-2 text-sm font-black capitalize transition active:scale-[0.98] ${
                         active
-                          ? "border-[#79b98f]/40 bg-[#dff3e5]/80 text-[#245c3a] shadow-sm dark:border-[#8ce6ad]/20 dark:bg-[#8ce6ad]/15 dark:text-[#a9efc1]"
+                          ? "border-transparent bg-[#174d31] text-white shadow-sm dark:bg-[#9bedb7] dark:text-[#0b2717]"
                           : "border-white/65 bg-white/40 text-black/45 backdrop-blur-xl dark:border-white/8 dark:bg-white/[0.035] dark:text-white/40"
                       }`}
                     >
@@ -370,6 +383,16 @@ export default function OnboardingPage() {
                 })}
               </div>
             </div>
+
+            {!editingExistingProfile && (
+              <label className="flex cursor-pointer items-start gap-3 rounded-[18px] border border-white/65 bg-white/40 p-4 dark:border-white/10 dark:bg-white/[0.035] lg:col-span-2">
+                <input type="checkbox" checked={emailUpdates} onChange={(event) => setEmailUpdates(event.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#34744c]" />
+                <span>
+                  <span className="block text-sm font-black">Email me about new events and communities</span>
+                  <span className="mt-0.5 block text-xs leading-5 opacity-60">Optional. You can stop any time.</span>
+                </span>
+              </label>
+            )}
 
             {error && (
               <div className="lg:col-span-2 rounded-[18px] border border-red-400/15 bg-red-400/[0.08] px-4 py-3 text-sm font-semibold text-red-700 dark:text-red-300">
@@ -390,7 +413,7 @@ export default function OnboardingPage() {
                       ? "Save profile"
                       : "Finish setup"}
                 </p>
-                <p className="mt-0.5 truncate text-xs opacity-60">Continue to FUTAGO</p>
+                <p className="mt-0.5 truncate text-xs opacity-60">Continue to {DONIVERSE_NAME}</p>
               </div>
               {saving ? <Loader2 size={18} className="shrink-0 animate-spin" /> : <ArrowRight size={18} className="shrink-0" />}
             </button>
@@ -465,7 +488,10 @@ function SelectField({
   }, []);
 
   useEffect(() => {
-    if (disabled) setOpen(false);
+    const timer = window.setTimeout(() => {
+      if (disabled) setOpen(false);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [disabled]);
 
   useEffect(() => {
@@ -525,7 +551,7 @@ function SelectField({
             className="fixed inset-0 z-[90] bg-black/35 backdrop-blur-[2px] sm:hidden"
           />
 
-          <div className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-[100] overflow-hidden rounded-[24px] border border-white/15 bg-[#0a1510]/96 p-2.5 shadow-[0_28px_90px_rgba(0,0,0,0.48)] backdrop-blur-3xl sm:absolute sm:inset-x-0 sm:bottom-auto sm:top-full sm:z-[80] sm:mt-2 sm:rounded-[20px] sm:border-white/70 sm:bg-[rgba(239,245,240,0.98)] sm:p-2 sm:shadow-[0_24px_70px_rgba(17,46,29,0.22)] sm:dark:border-white/10 sm:dark:bg-[rgba(12,21,16,0.98)]">
+          <div className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-[100] overflow-hidden rounded-[24px] border border-white/15 bg-[#0a1510]/96 p-2.5 shadow-[0_28px_90px_rgba(0,0,0,0.48)] backdrop-blur-sm sm:absolute sm:inset-x-0 sm:bottom-auto sm:top-full sm:z-[80] sm:mt-2 sm:rounded-[20px] sm:border-white/70 sm:bg-[rgba(239,245,240,0.98)] sm:p-2 sm:shadow-[0_24px_70px_rgba(17,46,29,0.22)] sm:dark:border-white/10 sm:dark:bg-[rgba(12,21,16,0.98)]">
             <div className="flex items-center justify-between gap-3 px-2 pb-2 pt-1 sm:hidden">
               <p className="text-sm font-black text-white">Choose {label.toLowerCase()}</p>
               <button

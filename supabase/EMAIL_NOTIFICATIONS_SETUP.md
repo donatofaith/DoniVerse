@@ -1,6 +1,6 @@
 # DoniVerse approval email notifications
 
-This feature emails confirmed DoniVerse accounts when a new event or community becomes approved.
+This feature emails students who agreed to updates when an event or community is approved.
 
 ## 1. Run the SQL
 
@@ -11,7 +11,7 @@ Run `supabase/email-notifications.sql` in the Supabase SQL editor.
 Deploy:
 
 ```bash
-supabase functions deploy broadcast-approved-content
+supabase functions deploy broadcast-approved-content --no-verify-jwt
 ```
 
 The function uses the built-in Supabase server secrets plus these additional secrets:
@@ -25,31 +25,11 @@ supabase secrets set DONIVERSE_APP_URL="https://YOUR-LIVE-DONIVERSE-DOMAIN"
 
 `BREVO_SENDER_EMAIL` must be a sender/domain already verified in Brevo.
 
-## 3. Create two Supabase Database Webhooks
+## 3. Webhook
 
-In Supabase Dashboard → Database → Webhooks, create both webhooks below.
+`supabase/launch-v1.sql` creates the triggers on `events` and `communities`. They call the function through the `pg_net` extension, signed with the secret in `notification_internal_config`. Don't add Dashboard webhooks as well, or each item is sent twice.
 
-### Event approval webhook
-
-- Name: `doniverse-event-approval-email`
-- Table: `public.events`
-- Events: `INSERT` and `UPDATE`
-- Webhook target: Supabase Edge Function
-- Function: `broadcast-approved-content`
-- Method: `POST`
-- Add the service-role authorization header using the Supabase Dashboard option for the service key.
-
-### Community approval webhook
-
-- Name: `doniverse-community-approval-email`
-- Table: `public.communities`
-- Events: `INSERT` and `UPDATE`
-- Webhook target: Supabase Edge Function
-- Function: `broadcast-approved-content`
-- Method: `POST`
-- Add the service-role authorization header using the Supabase Dashboard option for the service key.
-
-The function ignores ordinary edits. It only broadcasts when content first changes into `approved` status (or is inserted already approved).
+On approval the function emails the submitter (unless they are an admin), then every student who agreed to updates. Admins can untick the second email while approving, or send it later. Each is sent once per item, and a failed student email can be resumed from the admin dashboard. Run `supabase/launch-v1.sql`, then `supabase/approval-emails.sql` first.
 
 ## 4. What users receive
 

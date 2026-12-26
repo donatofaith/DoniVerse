@@ -37,6 +37,10 @@ npm run build
 npm start -- --hostname 0.0.0.0
 ```
 
+## Going live
+
+Follow [docs/LAUNCH.md](docs/LAUNCH.md).
+
 ## Brand
 
 **DoniVerse**  

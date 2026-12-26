@@ -5,11 +5,12 @@ import {
   BedDouble,
   Building2,
   Bus,
+  ExternalLink,
+  MapPinPlus,
   CheckCircle2,
   ChevronRight,
   Church,
   Compass,
-  Cross,
   Dumbbell,
   GraduationCap,
   HeartHandshake,
@@ -26,16 +27,20 @@ import {
   UtensilsCrossed,
   X,
 } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import dynamic from "next/dynamic";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import SaveButton from "@/components/SaveButton";
+import { loadAcademic } from "@/lib/academic";
+import { authPathFor } from "@/lib/auth-return";
+import { findDepartmentPlace, placeMatchesSearch } from "@/lib/place-match";
+import { recordRecent } from "@/lib/student-storage";
 import { supabase } from "@/lib/supabase/client";
+import { DONIVERSE_NAME } from "@/lib/brand";
 import type { MapPlace, UserLocation } from "@/components/explore/FutaMap";
-
-const FUTA_CAMPUS_IMAGE =
-  "https://upload.wikimedia.org/wikipedia/commons/2/29/Federal_University_of_Technology%2C_Akure%2C_Ondo_State11.jpg";
 
 const FutaMap = dynamic(() => import("@/components/explore/FutaMap"), {
   ssr: false,
@@ -55,7 +60,7 @@ type PlaceCategory =
   | "transport"
   | "other";
 
-type Place = MapPlace & { category: PlaceCategory };
+type Place = MapPlace & { category: PlaceCategory; aliases?: string[] | null };
 type CategoryFilter = "all" | PlaceCategory;
 
 type WalkingRoute = {
@@ -68,6 +73,13 @@ type WalkingRoute = {
     timeSeconds: number;
   }[];
 };
+
+type DepartmentNotice = { text: string; action?: { label: string; href: string } };
+type MapSearchResult = { id: string; name: string; subtitle: string; latitude: number; longitude: number };
+
+const NO_ROUTE: [number, number][] = [];
+// Beyond this a walking route isn't useful, so we point to Google Maps instead.
+const MAX_WALK_METERS = 15_000;
 
 const categories: { label: string; value: CategoryFilter; icon: React.ElementType }[] = [
   { label: "All", value: "all", icon: Compass },
@@ -84,10 +96,17 @@ const categories: { label: string; value: CategoryFilter; icon: React.ElementTyp
 ];
 
 export default function ExplorePage() {
-  const router = useRouter();
+  return (
+    <Suspense fallback={<MapLoading />}>
+      <ExploreContent />
+    </Suspense>
+  );
+}
+
+function ExploreContent() {
   const searchParams = useSearchParams();
-  const reduceMotion = useReducedMotion();
   const [places, setPlaces] = useState<Place[]>([]);
+  const [mapPlaces, setMapPlaces] = useState<Place[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
@@ -96,7 +115,18 @@ export default function ExplorePage() {
   const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
   const [locationLoading, setLocationLoading] = useState(false);
   const [locationError, setLocationError] = useState("");
-  const [focusUserRequest, setFocusUserRequest] = useState(0);
+  const [focusTarget, setFocusTarget] = useState<UserLocation | null>(null);
+  const watchRef = useRef<number | null>(null);
+  const mapRef = useRef<HTMLDivElement>(null);
+  // On a phone the map starts below the fold.
+  const showMap = () => mapRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  const [departmentNotice, setDepartmentNotice] = useState<DepartmentNotice | null>(null);
+  const [findingDepartment, setFindingDepartment] = useState(false);
+  const [pinMode, setPinMode] = useState(false);
+  const [draftPin, setDraftPin] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [mapResults, setMapResults] = useState<MapSearchResult[] | null>(null);
+  const [searchingMap, setSearchingMap] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
   const [walkingRoute, setWalkingRoute] = useState<WalkingRoute | null>(null);
   const [routeLoading, setRouteLoading] = useState(false);
   const [routeError, setRouteError] = useState("");
@@ -121,7 +151,8 @@ export default function ExplorePage() {
           floor,
           is_featured,
           is_verified,
-          is_active
+          is_active,
+          aliases
         `)
         .eq("is_active", true)
         .order("is_featured", { ascending: false })
@@ -129,7 +160,7 @@ export default function ExplorePage() {
 
       if (error) {
         console.error(error);
-        setLoadError("FUTAGO could not load campus places right now.");
+        setLoadError(`${DONIVERSE_NAME} could not load campus places right now.`);
         setLoading(false);
         return;
       }
@@ -148,20 +179,16 @@ export default function ExplorePage() {
   }, []);
 
   const filteredPlaces = useMemo(() => {
-    const query = search.trim().toLowerCase();
+    return [...places, ...mapPlaces].filter((place) =>
+      (activeCategory === "all" || place.category === activeCategory) && placeMatchesSearch(place, search));
+  }, [places, mapPlaces, search, activeCategory]);
 
-    return places.filter((place) => {
-      const categoryMatch = activeCategory === "all" || place.category === activeCategory;
-      const searchMatch =
-        !query ||
-        place.name.toLowerCase().includes(query) ||
-        (place.short_name ?? "").toLowerCase().includes(query) ||
-        (place.building_name ?? "").toLowerCase().includes(query) ||
-        place.category.toLowerCase().includes(query);
-
-      return categoryMatch && searchMatch;
-    });
-  }, [places, search, activeCategory]);
+  const orderedPlaces = useMemo(() => {
+    if (!userLocation) return filteredPlaces;
+    return [...filteredPlaces].sort((a, b) =>
+      distanceInMeters(userLocation, a) - distanceInMeters(userLocation, b),
+    );
+  }, [filteredPlaces, userLocation]);
 
   useEffect(() => {
     const requestedSlug = searchParams.get("place");
@@ -172,26 +199,133 @@ export default function ExplorePage() {
       place.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") === requestedSlug,
     );
 
-    if (requestedPlace) {
+    const timer = window.setTimeout(() => {
+      if (!requestedPlace) {
+        setDepartmentNotice({
+          text: "That place isn't on the map yet.",
+          action: { label: "Add it", href: "/explore/suggest-place" },
+        });
+        return;
+      }
       setSelectedPlace(requestedPlace);
       setActiveCategory("all");
       setSearch("");
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [searchParams, places]);
 
-  useEffect(() => {
-    if (selectedPlace && !filteredPlaces.some((place) => place.id === selectedPlace.id)) {
-      setSelectedPlace(filteredPlaces[0] ?? null);
+  const goToDepartment = useCallback(async () => {
+    setFindingDepartment(true);
+    setDepartmentNotice(null);
+    const result = await loadAcademic();
+    setFindingDepartment(false);
+
+    if (result.status !== "ready") {
+      setDepartmentNotice({
+        guest: { text: "Sign in and choose your department once. We'll remember it here.", action: { label: "Sign in", href: authPathFor("/explore?department=mine") } },
+        unset: { text: "Choose your department in your profile first.", action: { label: "Open profile", href: "/onboarding" } },
+        error: { text: "We couldn't load your department. Check your connection and try again." },
+      }[result.status]);
+      return;
     }
 
-    if (!selectedPlace && filteredPlaces.length > 0) {
-      setSelectedPlace(filteredPlaces[0]);
+    const name = result.academic.department.name;
+    const addHref = `/explore/suggest-place?${new URLSearchParams({ name: `Department of ${name}`, category: "academic" })}`;
+    const match = findDepartmentPlace(places, result.academic);
+    if (!match) {
+      setDepartmentNotice({ text: `${name} isn't on the map yet. Know where it is?`, action: { label: "Pin it", href: addHref } });
+      return;
     }
+
+    setSearch("");
+    setActiveCategory("all");
+    setSelectedPlace(match.place);
+    showMap();
+    setDepartmentNotice(match.level === "department"
+      ? { text: `This is your department: ${name}.` }
+      : { text: `${name} is in ${match.place.name}. Its own office isn't pinned yet.`, action: { label: "Pin the office", href: addHref } });
+  }, [places]);
+
+  useEffect(() => {
+    if (searchParams.get("department") !== "mine" || places.length === 0) return;
+    const timer = window.setTimeout(() => void goToDepartment(), 0);
+    return () => window.clearTimeout(timer);
+  }, [searchParams, places.length, goToDepartment]);
+
+  useEffect(() => () => {
+    if (watchRef.current !== null) navigator.geolocation.clearWatch(watchRef.current);
+  }, []);
+
+  const choosePlace = useCallback((place: MapPlace) => {
+    setSelectedPlace(place as Place);
+    setDepartmentNotice(null);
+    if (place.slug) recordRecent({ title: place.name, subtitle: "Place", href: `/explore?place=${encodeURIComponent(place.slug)}` });
+  }, []);
+
+  const suggestions = useMemo(() => {
+    if (search.trim().length < 2) return [];
+    const start = search.trim().toLowerCase();
+    const starts = (place: Place) => [place.name, place.short_name ?? ""].some((label) => label.toLowerCase().startsWith(start));
+    return places.filter((place) => placeMatchesSearch(place, search))
+      .sort((a, b) => Number(starts(b)) - Number(starts(a))).slice(0, 6);
+  }, [places, search]);
+
+  const pickSuggestion = (place: Place) => {
+    setSearch("");
+    setSuggesting(false);
+    setActiveCategory("all");
+    choosePlace(place);
+    showMap();
+  };
+
+  const dropPin = useCallback((latitude: number, longitude: number) => {
+    setDraftPin({ latitude, longitude });
+    setPinMode(true);
+  }, []);
+
+  const searchWiderMap = async () => {
+    setSearchingMap(true);
+    try {
+      const response = await fetch(`/api/places/search?q=${encodeURIComponent(search.trim())}`);
+      const payload = (await response.json()) as { results?: MapSearchResult[] };
+      setMapResults(payload.results ?? []);
+    } catch {
+      setMapResults([]);
+    } finally {
+      setSearchingMap(false);
+    }
+  };
+
+  const openMapResult = (result: MapSearchResult) => {
+    // Shown for this visit only. It isn't in the DoniVerse directory.
+    const place: Place = {
+      id: -Number(result.id.replace(/\D/g, "") || 1), name: result.name, slug: "", category: "other", short_name: null, description: result.subtitle,
+      latitude: result.latitude, longitude: result.longitude, building_name: null, floor: null,
+      is_featured: false, is_verified: false, is_active: true, aliases: null,
+    };
+    setMapPlaces((current) => [...current.filter((entry) => entry.id !== place.id), place]);
+    setMapResults(null);
+    setSearch("");
+    setActiveCategory("all");
+    setSelectedPlace(place);
+    showMap();
+  };
+
+  useEffect(() => {
+    const validSelection = selectedPlace && filteredPlaces.some((place) => place.id === selectedPlace.id);
+    if (validSelection || (!selectedPlace && filteredPlaces.length === 0)) return;
+    const timer = window.setTimeout(() => {
+      setSelectedPlace(filteredPlaces[0] ?? null);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [filteredPlaces, selectedPlace]);
 
   useEffect(() => {
-    setWalkingRoute(null);
-    setRouteError("");
+    const timer = window.setTimeout(() => {
+      setWalkingRoute(null);
+      setRouteError("");
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [selectedPlace?.id]);
 
   const requestLocation = useCallback(
@@ -226,29 +360,35 @@ export default function ExplorePage() {
               return;
             }
 
-            reject(new Error("FUTAGO could not access your location."));
+            reject(new Error(`${DONIVERSE_NAME} could not access your location.`));
           },
-          { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 },
+          { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 },
         );
       }),
     [],
   );
 
-  const handleLocateMe = async () => {
-    if (userLocation) {
-      setFocusUserRequest((value) => value + 1);
-      return;
+  /** Gets a fresh position, then keeps the blue dot moving with the student. */
+  const locate = async () => {
+    const location = await requestLocation();
+    setUserLocation(location);
+    if (watchRef.current === null) {
+      watchRef.current = navigator.geolocation.watchPosition(
+        ({ coords }) => setUserLocation({ latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy }),
+        () => {},
+        { enableHighAccuracy: true, maximumAge: 5000 },
+      );
     }
+    return location;
+  };
 
+  const handleLocateMe = async () => {
     setLocationLoading(true);
     setLocationError("");
-
     try {
-      const location = await requestLocation();
-      setUserLocation(location);
-      setFocusUserRequest((value) => value + 1);
+      setFocusTarget({ ...(await locate()) });
     } catch (error) {
-      setLocationError(error instanceof Error ? error.message : "FUTAGO could not access your location.");
+      setLocationError(error instanceof Error ? error.message : `${DONIVERSE_NAME} could not access your location.`);
     } finally {
       setLocationLoading(false);
     }
@@ -262,13 +402,10 @@ export default function ExplorePage() {
     setLocationError("");
 
     try {
-      let location = userLocation;
-
-      if (!location) {
-        setLocationLoading(true);
-        location = await requestLocation();
-        setUserLocation(location);
-        setLocationLoading(false);
+      const location = await locate();
+      const meters = distanceInMeters(location, selectedPlace);
+      if (meters > MAX_WALK_METERS) {
+        throw new Error(`You're about ${Math.round(meters / 1000)} km away. Use Google Maps to get to campus first.`);
       }
 
       const response = await fetch("/api/route/walking", {
@@ -286,10 +423,9 @@ export default function ExplorePage() {
       if (!response.ok) throw new Error(data.error ?? "Walking route unavailable.");
       setWalkingRoute(data as WalkingRoute);
     } catch (error) {
-      setRouteError(error instanceof Error ? error.message : "FUTAGO could not calculate this route.");
+      setRouteError(error instanceof Error ? error.message : `${DONIVERSE_NAME} could not calculate this route.`);
     } finally {
       setRouteLoading(false);
-      setLocationLoading(false);
     }
   };
 
@@ -300,23 +436,16 @@ export default function ExplorePage() {
 
   return (
     <main className="relative min-h-[100dvh] overflow-x-hidden bg-[#edf2ed] pb-32 text-[#102017] dark:bg-[#050b07] dark:text-white">
-      <div className="pointer-events-none fixed inset-0" aria-hidden="true">
-        <div className="absolute inset-0 bg-cover bg-center opacity-[0.28] dark:opacity-[0.2]" style={{ backgroundImage: `url(${FUTA_CAMPUS_IMAGE})` }} />
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(239,246,239,0.82)_0%,rgba(239,246,239,0.9)_35%,rgba(239,246,239,0.96)_100%)] dark:bg-[linear-gradient(180deg,rgba(5,11,7,0.78)_0%,rgba(5,11,7,0.9)_38%,rgba(5,11,7,0.97)_100%)]" />
-        <div className="absolute -right-28 top-10 h-[320px] w-[320px] rounded-full bg-[#75d59a]/25 blur-[110px] dark:bg-[#75d59a]/10" />
-        <div className="absolute -left-28 top-[560px] h-[320px] w-[320px] rounded-full bg-[#e7c563]/18 blur-[120px] dark:bg-[#e7c563]/[0.06]" />
-      </div>
 
       <div className="relative mx-auto min-h-[100dvh] w-full max-w-[1280px] px-4 pb-8 pt-4 sm:px-6 md:px-8 lg:px-10">
         <header className="relative z-30 flex items-center justify-between gap-3 rounded-[24px] border border-white/55 bg-white/42 p-3 shadow-[0_18px_55px_rgba(20,63,42,0.08)] backdrop-blur-[24px] dark:border-white/[0.08] dark:bg-white/[0.035] sm:p-4">
-          <button
-            type="button"
-            onClick={() => router.push("/")}
+          <Link
+            href="/"
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/70 bg-white/58 text-[#183624] shadow-sm backdrop-blur-xl transition active:scale-95 dark:border-white/[0.08] dark:bg-white/[0.05] dark:text-white"
             aria-label="Back to home"
           >
             <ArrowLeft size={19} />
-          </button>
+          </Link>
 
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px] border border-white/65 bg-white/58 text-[#2d6d47] shadow-sm backdrop-blur-xl dark:border-white/[0.08] dark:bg-white/[0.06] dark:text-[#8ce6ad]">
@@ -356,20 +485,88 @@ export default function ExplorePage() {
             {routeError && <MessageBanner type="error" message={routeError} onClose={() => setRouteError("")} />}
           </AnimatePresence>
 
-          <div className="mt-6 flex min-h-[62px] items-center gap-3 rounded-[22px] border border-white/65 bg-white/52 px-4 shadow-sm backdrop-blur-2xl dark:border-white/[0.075] dark:bg-white/[0.045]">
+          <div className="relative z-20 mt-6">
+          <div className="flex min-h-[62px] items-center gap-3 rounded-[22px] border border-white/65 bg-white/52 px-4 shadow-sm backdrop-blur-2xl dark:border-white/[0.075] dark:bg-white/[0.045]">
             <Search size={18} className="shrink-0 text-[#34734a] dark:text-[#8ce6ad]" />
             <input
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => { setSearch(event.target.value); setMapResults(null); setSuggesting(true); }}
+              onFocus={() => setSuggesting(true)}
+              onBlur={() => window.setTimeout(() => setSuggesting(false), 150)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setSuggesting(false);
+                if (event.key === "Enter" && suggestions[0]) { event.preventDefault(); pickSuggestion(suggestions[0]); }
+              }}
+              aria-label="Search campus places"
+              autoComplete="off"
               placeholder="Search departments, offices, halls..."
               className="min-w-0 flex-1 bg-transparent text-base font-medium outline-none placeholder:text-black/30 dark:placeholder:text-white/25"
             />
             {search && (
               <button type="button" onClick={() => setSearch("")} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/50 text-black/40 dark:bg-white/[0.05] dark:text-white/40">
-                <Cross size={16} />
+                <X size={16} />
               </button>
             )}
           </div>
+
+          {suggesting && suggestions.length > 0 && (
+            <ul aria-label="Suggestions" className="absolute inset-x-0 top-full mt-2 overflow-hidden rounded-[20px] border border-white/70 bg-white shadow-xl dark:border-white/10 dark:bg-[#0c1912]">
+              {suggestions.map((place) => (
+                <li key={place.id}>
+                  <button type="button" onPointerDown={(event) => event.preventDefault()} onClick={() => pickSuggestion(place)} className="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left hover:bg-black/[0.04] dark:hover:bg-white/[0.06]">
+                    <MapPin size={16} className="shrink-0 text-[#34734a] dark:text-[#8ce6ad]" aria-hidden="true" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-bold">{place.name}</span>
+                      <span className="block truncate text-xs opacity-55">{place.short_name ? `${place.short_name} · ` : ""}{formatCategory(place.category)}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => void goToDepartment()} disabled={findingDepartment || loading} className={ACTION_BUTTON}>
+              {findingDepartment ? <Loader2 size={16} className="animate-spin" /> : <GraduationCap size={16} />} My department
+            </button>
+            <button type="button" onClick={() => { if (!pinMode) showMap(); setPinMode(!pinMode); setDraftPin(null); }} aria-pressed={pinMode} className={ACTION_BUTTON}>
+              {pinMode ? <X size={16} /> : <MapPinPlus size={16} />} {pinMode ? "Cancel" : "Add a place"}
+            </button>
+          </div>
+
+          {departmentNotice && (
+            <div role="status" className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-emerald-500/15 bg-emerald-400/10 px-4 py-3 text-sm font-semibold text-emerald-900 dark:text-emerald-200">
+              <span className="min-w-0 flex-1">{departmentNotice.text}</span>
+              {departmentNotice.action && (
+                <Link href={departmentNotice.action.href} className="shrink-0 rounded-full bg-[#174d31] px-4 py-2 text-xs font-black text-white">{departmentNotice.action.label}</Link>
+              )}
+            </div>
+          )}
+
+          {!loading && !loadError && search.trim().length > 1 && filteredPlaces.length === 0 && (
+            <div className="mt-3 rounded-[18px] border border-white/60 bg-white/45 px-4 py-3 text-sm dark:border-white/10 dark:bg-white/[0.04]">
+              <p className="font-bold">Nothing in {DONIVERSE_NAME} matches “{search.trim()}”.</p>
+              {mapResults === null ? (
+                <button type="button" onClick={() => void searchWiderMap()} disabled={searchingMap} className="mt-2 text-xs font-black text-[#286d45] underline disabled:opacity-60 dark:text-[#9bedb7]">
+                  {searchingMap ? "Searching..." : "Search OpenStreetMap"}
+                </button>
+              ) : mapResults.length ? (
+                <div className="mt-2 space-y-1">
+                  {mapResults.slice(0, 5).map((result) => (
+                    <button key={result.id} type="button" onClick={() => openMapResult(result)} className="block w-full rounded-[14px] bg-white/50 px-3 py-2 text-left dark:bg-white/[0.05]">
+                      <span className="block text-sm font-bold">{result.name}</span>
+                      <span className="block truncate text-xs opacity-50">{result.subtitle}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-1 text-xs opacity-60">
+                  It isn&apos;t on OpenStreetMap either. <Link className="font-black underline" href={`/explore/suggest-place?${new URLSearchParams({ name: search.trim() })}`}>Add it yourself</Link>
+                </p>
+              )}
+            </div>
+          )}
 
           <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
             {categories.map((category) => {
@@ -401,16 +598,20 @@ export default function ExplorePage() {
         ) : loadError ? (
           <div className="mt-6 rounded-[28px] border border-red-500/10 bg-red-500/[0.08] p-6 text-sm text-red-700 backdrop-blur-xl dark:text-red-300">{loadError}</div>
         ) : (
-          <section className="relative z-10 mt-5 grid gap-4 lg:grid-cols-[1.45fr_0.55fr]">
-            <div className="relative min-h-[520px] overflow-hidden rounded-[32px] border border-white/60 bg-white/34 p-1.5 shadow-[0_24px_80px_rgba(24,54,35,0.12)] backdrop-blur-[24px] dark:border-white/[0.08] dark:bg-white/[0.03] sm:min-h-[620px] lg:min-h-[690px]">
+          <section className="relative z-10 mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,0.55fr)]">
+            <div ref={mapRef} className="relative min-h-[520px] overflow-hidden rounded-[32px] border border-white/60 bg-white/34 p-1.5 shadow-[0_24px_80px_rgba(24,54,35,0.12)] backdrop-blur-[24px] dark:border-white/[0.08] dark:bg-white/[0.03] sm:min-h-[620px] lg:min-h-[690px]">
               <div className="h-full min-h-[507px] overflow-hidden rounded-[27px] sm:min-h-[607px] lg:min-h-[677px]">
                 <FutaMap
-                  places={filteredPlaces}
+                  places={orderedPlaces}
                   selectedPlace={selectedPlace}
-                  onSelectPlace={setSelectedPlace}
+                  muted={pinMode}
+                  onSelectPlace={choosePlace}
                   userLocation={userLocation}
-                  routeCoordinates={walkingRoute?.route ?? []}
-                  focusUserRequest={focusUserRequest}
+                  routeCoordinates={walkingRoute?.route ?? NO_ROUTE}
+                  focusTarget={focusTarget}
+                  pinMode={pinMode}
+                  draftPin={draftPin}
+                  onDropPin={dropPin}
                 />
               </div>
 
@@ -421,12 +622,33 @@ export default function ExplorePage() {
                   <span className="text-xs font-bold">
                     {walkingRoute
                       ? `${formatDistance(walkingRoute.distanceKm)} · ${formatDuration(walkingRoute.durationSeconds)}`
-                      : `${filteredPlaces.length} locations`}
+                      : `${orderedPlaces.length} locations`}
                   </span>
                 </div>
               </div>
 
-              {walkingRoute && (
+              {pinMode && (
+                <div className="absolute inset-x-4 top-24 z-[500] rounded-[20px] border border-white/60 bg-white/92 p-4 shadow-xl dark:border-white/10 dark:bg-[#08150e]/94">
+                  <p className="text-sm font-black">{draftPin ? "Is the pin on the entrance?" : "Tap the map where the place is"}</p>
+                  <p className="mt-1 text-xs opacity-60">{draftPin ? "Drag it, or tap again to move it." : "You can move the pin afterwards."}</p>
+                  {draftPin && (
+                    <Link
+                      href={`/explore/suggest-place?${new URLSearchParams({ lat: draftPin.latitude.toFixed(6), lng: draftPin.longitude.toFixed(6) })}`}
+                      className="mt-3 flex min-h-11 items-center justify-center gap-2 rounded-[15px] bg-[#174d31] text-sm font-black text-white"
+                    >
+                      Add this place <ChevronRight size={16} />
+                    </Link>
+                  )}
+                </div>
+              )}
+
+              {pinMode && (
+                <button type="button" onClick={() => { setPinMode(false); setDraftPin(null); }} className="absolute right-5 top-5 z-[500] flex h-11 items-center gap-2 rounded-full bg-white/92 px-4 text-xs font-bold shadow-lg dark:bg-[#08150e]/94">
+                  <X size={14} /> Cancel
+                </button>
+              )}
+
+              {walkingRoute && !pinMode && (
                 <button
                   type="button"
                   onClick={clearRoute}
@@ -450,7 +672,7 @@ export default function ExplorePage() {
                         <CheckCircle2 size={12} /> Verified
                       </span>
                     ) : (
-                      <span className="rounded-full border border-white/55 bg-[#fff3cf]/72 px-3 py-1.5 text-[10px] font-bold text-[#82691f] backdrop-blur-xl dark:border-[#e2c96d]/10 dark:bg-[#e2c96d]/10 dark:text-[#e2c96d]">Candidate</span>
+                      <span className="rounded-full border border-white/55 bg-[#fff3cf]/72 px-3 py-1.5 text-[10px] font-bold text-[#82691f] backdrop-blur-xl dark:border-[#e2c96d]/10 dark:bg-[#e2c96d]/10 dark:text-[#e2c96d]">Pin not checked yet</span>
                     )}
                   </div>
 
@@ -479,6 +701,28 @@ export default function ExplorePage() {
                     </div>
                     {routeLoading || locationLoading ? <Loader2 size={18} className="animate-spin" /> : <Navigation size={18} />}
                   </motion.button>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <a
+                      href={`https://www.google.com/maps/dir/?api=1&destination=${selectedPlace.latitude},${selectedPlace.longitude}&travelmode=walking`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/65 bg-white/52 px-4 text-xs font-black text-[#214f34] dark:border-white/10 dark:bg-white/[0.06] dark:text-white"
+                    >
+                      Google Maps <ExternalLink size={14} />
+                    </a>
+                    {selectedPlace.slug && (
+                      <SaveButton
+                        key={selectedPlace.id}
+                        item={{
+                          kind: "place",
+                          item_id: String(selectedPlace.id),
+                          title: selectedPlace.name.slice(0, 200),
+                          subtitle: formatCategory(selectedPlace.category),
+                          href: `/explore?place=${encodeURIComponent(selectedPlace.slug)}`,
+                        }}
+                      />
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -513,13 +757,13 @@ export default function ExplorePage() {
                 </div>
 
                 <div className="mt-4 max-h-[390px] space-y-2 overflow-y-auto">
-                  {filteredPlaces.map((place) => {
+                  {orderedPlaces.map((place) => {
                     const active = selectedPlace?.id === place.id;
                     return (
                       <button
                         key={place.id}
                         type="button"
-                        onClick={() => setSelectedPlace(place)}
+                        onClick={() => { choosePlace(place); showMap(); }}
                         className={`group flex w-full items-center gap-3 rounded-[18px] border p-3 text-left backdrop-blur-xl transition ${
                           active
                             ? "border-white/65 bg-[#e7f3e9]/70 dark:border-[#8ce6ad]/10 dark:bg-[#8ce6ad]/10"
@@ -530,8 +774,8 @@ export default function ExplorePage() {
                           <MapPin size={17} />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-bold">{place.short_name ?? place.name}</p>
-                          <p className="mt-0.5 text-xs text-black/35 dark:text-white/30">{formatCategory(place.category)}</p>
+                          <p className="truncate text-sm font-bold">{place.name}</p>
+                          <p className="mt-0.5 text-xs text-black/45 dark:text-white/40">{place.short_name ? `${place.short_name} · ` : ""}{formatCategory(place.category)}</p>
                         </div>
                         <ChevronRight size={16} className="text-black/20 dark:text-white/20" />
                       </button>
@@ -547,6 +791,8 @@ export default function ExplorePage() {
   );
 }
 
+const ACTION_BUTTON = "flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-[17px] border border-white/65 bg-white/58 px-2 text-[13px] font-black text-[#245f3c] shadow-sm disabled:opacity-60 dark:border-white/[0.08] dark:bg-white/[0.06] dark:text-[#9bedb7]";
+
 function RouteMetric({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-[17px] border border-white/45 bg-white/38 p-3 backdrop-blur-xl dark:border-white/[0.05] dark:bg-white/[0.035]">
@@ -554,6 +800,19 @@ function RouteMetric({ label, value }: { label: string; value: string }) {
       <p className="mt-1 text-sm font-black">{value}</p>
     </div>
   );
+}
+
+function distanceInMeters(origin: UserLocation, place: MapPlace) {
+  const radians = (degrees: number) => (degrees * Math.PI) / 180;
+  const latitudeDelta = radians(place.latitude - origin.latitude);
+  const longitudeDelta = radians(place.longitude - origin.longitude);
+  const originLatitude = radians(origin.latitude);
+  const placeLatitude = radians(place.latitude);
+  const haversine =
+    Math.sin(latitudeDelta / 2) ** 2 +
+    Math.cos(originLatitude) * Math.cos(placeLatitude) *
+    Math.sin(longitudeDelta / 2) ** 2;
+  return 6371000 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
 }
 
 function MessageBanner({ message, onClose }: { type: "error"; message: string; onClose: () => void }) {

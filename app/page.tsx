@@ -1,16 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
   BookOpenCheck,
   Building2,
   ChevronRight,
-  Compass,
   GraduationCap,
   HeartHandshake,
-  Home,
   Library,
   LogIn,
   LogOut,
@@ -18,18 +17,18 @@ import {
   Navigation,
   Search,
   ShieldPlus,
-  Sparkles,
   UserRound,
 } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 
 import AdminAccessChip from "@/components/AdminAccessChip";
-import { FUTAGO_GUEST_KEY } from "@/components/AppAccessGate";
+import EmailUpdatesPrompt from "@/components/EmailUpdatesPrompt";
 import PWAInstallCard from "@/components/PWAInstallCard";
+import { DONIVERSE_NAME, DONIVERSE_STORAGE_KEYS, DONIVERSE_TAGLINE } from "@/lib/brand";
+import { clearRecent, loadJourney } from "@/lib/student-storage";
 import { supabase } from "@/lib/supabase/client";
 
-const FUTA_CAMPUS_IMAGE =
-  "https://upload.wikimedia.org/wikipedia/commons/2/29/Federal_University_of_Technology%2C_Akure%2C_Ondo_State11.jpg";
+const MotionLink = motion(Link);
 
 const quickActions = [
   {
@@ -42,7 +41,7 @@ const quickActions = [
     title: "My Department",
     subtitle: "Find your department",
     icon: Building2,
-    href: "/explore",
+    href: "/explore?department=mine",
   },
   {
     title: "Get Help",
@@ -58,37 +57,32 @@ const popularPlaces = [
     category: "Study",
     icon: Library,
     label: "Popular",
-    slug: "futa-library",
+    slug: "albert-ilemobade-library",
   },
   {
     name: "Health Centre",
     category: "Health",
     icon: ShieldPlus,
     label: "Essential",
-    slug: "health-centre",
+    slug: "university-health-centre",
   },
   {
     name: "Student Affairs",
     category: "Student Services",
     icon: GraduationCap,
     label: "Useful",
-    slug: "student-affairs",
+    slug: "student-affairs-division",
   },
 ];
 
-const navItems = [
-  { label: "Home", icon: Home, href: "/", active: true },
-  { label: "Explore", icon: Compass, href: "/explore" },
-  { label: "Journey", icon: BookOpenCheck, href: "/journey" },
-  { label: "Discover", icon: Sparkles, href: "/discover" },
-  { label: "Help", icon: HeartHandshake, href: "/help" },
-];
+const JOURNEY_STEP_COUNT = 7;
 
 type HomeProfile = {
   fullName: string;
   department: string;
   level: string;
   isGuest: boolean;
+  hasDepartment?: boolean;
 };
 
 function getGreeting(hour: number) {
@@ -103,6 +97,7 @@ export default function HomePage() {
   const profileRef = useRef<HTMLDivElement>(null);
 
   const [greeting, setGreeting] = useState("Good day");
+  const [journeyCompleted, setJourneyCompleted] = useState(0);
   const [profileOpen, setProfileOpen] = useState(false);
   const [profile, setProfile] = useState<HomeProfile>({
     fullName: "Guest",
@@ -120,6 +115,14 @@ export default function HomePage() {
 
   useEffect(() => {
     let cancelled = false;
+    void loadJourney().then((statuses) => {
+      if (!cancelled) setJourneyCompleted(Object.values(statuses).filter((status) => status === "completed").length);
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
 
     async function loadProfile() {
       const { data } = await supabase.auth.getSession();
@@ -129,7 +132,7 @@ export default function HomePage() {
         if (!cancelled) {
           setProfile({
             fullName: "Guest",
-            department: "Explore FUTAGO as a guest",
+            department: `Explore ${DONIVERSE_NAME} as a guest`,
             level: "—",
             isGuest: true,
           });
@@ -163,10 +166,11 @@ export default function HomePage() {
         fullName:
           profileRow?.full_name ||
           session.user.user_metadata?.full_name ||
-          "FUTARIAN",
+          "there",
         department,
         level: profileRow?.level ? `${profileRow.level} Level` : "Level not set",
         isGuest: false,
+        hasDepartment: department !== "Department not set",
       });
     }
 
@@ -194,13 +198,14 @@ export default function HomePage() {
     setProfileOpen(false);
 
     if (profile.isGuest) {
-      window.localStorage.removeItem(FUTAGO_GUEST_KEY);
+      window.localStorage.removeItem(DONIVERSE_STORAGE_KEYS.guestMode);
       router.push("/auth");
       return;
     }
 
+    clearRecent();
     await supabase.auth.signOut();
-    window.localStorage.removeItem(FUTAGO_GUEST_KEY);
+    window.localStorage.removeItem(DONIVERSE_STORAGE_KEYS.guestMode);
     router.replace("/auth");
     router.refresh();
   };
@@ -213,23 +218,18 @@ export default function HomePage() {
 
   return (
     <main className="relative min-h-[100dvh] overflow-x-hidden bg-[#e8f0ea] text-[#102017] dark:bg-[#08110c] dark:text-white">
-      <CampusBackdrop />
 
       <div className="relative z-10 mx-auto min-h-[100dvh] w-full max-w-[1120px] px-4 pb-32 pt-[max(16px,env(safe-area-inset-top))] sm:px-6 md:px-8 lg:px-10">
         <header className="relative z-30 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => router.push("/")}
-            className="flex items-center gap-3 text-left"
-          >
+          <Link href="/" className="flex items-center gap-3 text-left">
             <div className="flex h-11 w-11 items-center justify-center rounded-[15px] border border-white/55 bg-white/45 text-[#173a26] shadow-[0_12px_35px_rgba(21,51,33,0.12)] backdrop-blur-2xl dark:border-white/12 dark:bg-white/10 dark:text-white">
               <GraduationCap size={21} />
             </div>
             <div>
-              <p className="text-lg font-black tracking-[-0.045em]">FUTAGO</p>
-              <p className="text-[11px] text-black/45 dark:text-white/50">Know where to go.</p>
+              <p className="text-lg font-black tracking-[-0.045em]">{DONIVERSE_NAME}</p>
+              <p className="text-[11px] text-black/45 dark:text-white/50">{DONIVERSE_TAGLINE}</p>
             </div>
-          </button>
+          </Link>
 
           <div ref={profileRef} className="relative">
             <motion.button
@@ -244,7 +244,7 @@ export default function HomePage() {
             </motion.button>
 
             {profileOpen && (
-              <div className="absolute right-0 top-14 z-50 w-[min(310px,calc(100vw-32px))] overflow-hidden rounded-[25px] border border-white/70 bg-white/68 p-3 shadow-[0_24px_80px_rgba(15,34,23,0.2)] backdrop-blur-3xl dark:border-white/12 dark:bg-[#0b1410]/78">
+              <div className="absolute right-0 top-14 z-50 w-[min(310px,calc(100vw-32px))] overflow-hidden rounded-[25px] border border-white/70 bg-white/68 p-3 shadow-[0_24px_80px_rgba(15,34,23,0.2)] backdrop-blur-sm dark:border-white/12 dark:bg-[#0b1410]/78">
                 <div className="rounded-[19px] border border-white/70 bg-white/45 p-4 backdrop-blur-2xl dark:border-white/10 dark:bg-white/[0.05]">
                   <div className="flex items-center gap-3">
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px] bg-white/70 text-[#24563a] shadow-sm dark:bg-white/10 dark:text-[#a9efc1]">
@@ -295,10 +295,11 @@ export default function HomePage() {
         </header>
 
         <AdminAccessChip />
+        <EmailUpdatesPrompt />
 
         <section className="relative z-10 mt-10 sm:mt-14">
           <div className="inline-flex items-center rounded-full border border-white/60 bg-white/35 px-3 py-1.5 text-sm font-semibold text-[#2d6343] shadow-sm backdrop-blur-2xl dark:border-white/10 dark:bg-white/[0.06] dark:text-[#a9efc1]">
-            {greeting}, FUTARIAN 👋
+            {greeting}, {profile.isGuest ? "there" : profile.fullName.trim().split(/\s+/)[0]} 👋
           </div>
 
           <h1 className="mt-4 max-w-[700px] text-[40px] font-black leading-[0.96] tracking-[-0.06em] text-[#102017] drop-shadow-[0_1px_0_rgba(255,255,255,0.25)] dark:text-white sm:text-[56px] md:text-[66px]">
@@ -310,10 +311,9 @@ export default function HomePage() {
             Find places, follow your student journey and keep up with life around FUTA.
           </p>
 
-          <button
-            type="button"
-            onClick={() => router.push("/explore")}
-            className="group mt-7 flex min-h-[62px] w-full items-center gap-4 rounded-[22px] border border-white/70 bg-white/48 px-4 text-left shadow-[0_18px_55px_rgba(21,51,33,0.12)] backdrop-blur-3xl transition hover:bg-white/58 dark:border-white/10 dark:bg-[#0c1511]/45 dark:hover:bg-[#0c1511]/55 sm:px-5"
+          <Link
+            href="/explore"
+            className="group mt-7 flex min-h-[62px] w-full items-center gap-4 rounded-[22px] border border-white/70 bg-white/48 px-4 text-left shadow-[0_18px_55px_rgba(21,51,33,0.12)] backdrop-blur-sm transition hover:bg-white/58 dark:border-white/10 dark:bg-[#0c1511]/45 dark:hover:bg-[#0c1511]/55 sm:px-5"
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] border border-white/70 bg-white/55 text-[#336f49] backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.06] dark:text-[#a9efc1]">
               <Search size={18} />
@@ -323,16 +323,15 @@ export default function HomePage() {
               <p className="mt-0.5 truncate text-xs text-black/38 dark:text-white/38">Departments, halls, services, places...</p>
             </div>
             <ChevronRight size={18} className="shrink-0 text-black/30 transition group-hover:translate-x-1 dark:text-white/35" />
-          </button>
+          </Link>
         </section>
 
         <section className="relative z-10 mt-6 grid gap-4 lg:grid-cols-[1.14fr_.86fr]">
-          <motion.button
-            type="button"
-            onClick={() => router.push("/explore")}
+          <MotionLink
+            href="/explore"
             whileHover={reduceMotion ? undefined : { y: -3 }}
             whileTap={{ scale: 0.99 }}
-            className="group relative min-h-[330px] overflow-hidden rounded-[32px] border border-white/65 bg-white/40 p-6 text-left shadow-[0_25px_70px_rgba(20,50,32,0.12)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1510]/48 sm:min-h-[360px] sm:p-7"
+            className="group relative min-h-[330px] overflow-hidden rounded-[32px] border border-white/65 bg-white/40 p-6 text-left shadow-[0_25px_70px_rgba(20,50,32,0.12)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0b1510]/48 sm:min-h-[360px] sm:p-7"
           >
             <ExploreAnimation reduceMotion={reduceMotion} />
             <div className="relative z-20 flex h-full flex-col justify-between">
@@ -371,14 +370,13 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
-          </motion.button>
+          </MotionLink>
 
-          <motion.button
-            type="button"
-            onClick={() => router.push("/journey")}
+          <MotionLink
+            href="/journey"
             whileHover={reduceMotion ? undefined : { y: -3 }}
             whileTap={{ scale: 0.99 }}
-            className="relative min-h-[330px] overflow-hidden rounded-[32px] border border-white/65 bg-white/38 p-6 text-left shadow-[0_22px_65px_rgba(20,50,32,0.1)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1510]/44 sm:min-h-[360px] sm:p-7"
+            className="relative min-h-[330px] overflow-hidden rounded-[32px] border border-white/65 bg-white/38 p-6 text-left shadow-[0_22px_65px_rgba(20,50,32,0.1)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0b1510]/44 sm:min-h-[360px] sm:p-7"
           >
             <div className="absolute -right-14 -top-14 h-52 w-52 rounded-full border border-white/40 bg-white/10 blur-[1px]" />
             <div className="relative z-10 flex h-full flex-col">
@@ -403,7 +401,7 @@ export default function HomePage() {
                 <div className="flex items-end justify-between">
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-black/35 dark:text-white/30">Current progress</p>
-                    <p className="mt-1 text-2xl font-black tracking-[-0.04em]">3<span className="text-base font-bold text-black/25 dark:text-white/25">/8</span></p>
+                    <p className="mt-1 text-2xl font-black tracking-[-0.04em]">{journeyCompleted}<span className="text-base font-bold text-black/25 dark:text-white/25">/{JOURNEY_STEP_COUNT}</span></p>
                   </div>
                   <div className="flex h-11 w-11 items-center justify-center rounded-full border border-white/70 bg-white/50 text-[#2f6847] backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.06] dark:text-[#a9efc1]">
                     <ChevronRight size={18} />
@@ -411,11 +409,11 @@ export default function HomePage() {
                 </div>
 
                 <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/45 dark:bg-white/[0.08]">
-                  <div className="h-full w-[37.5%] rounded-full bg-[#5f9d76] dark:bg-[#91eab0]" />
+                  <div className="h-full rounded-full bg-[#5f9d76] dark:bg-[#91eab0]" style={{ width: `${(journeyCompleted / JOURNEY_STEP_COUNT) * 100}%` }} />
                 </div>
               </div>
             </div>
-          </motion.button>
+          </MotionLink>
         </section>
 
         <section className="relative z-10 mt-8">
@@ -426,44 +424,44 @@ export default function HomePage() {
             {quickActions.map((action) => {
               const Icon = action.icon;
               return (
-                <button
+                <Link
                   key={action.title}
-                  type="button"
-                  onClick={() => router.push(action.href)}
-                  className="group flex min-h-[104px] items-center gap-4 rounded-[24px] border border-white/65 bg-white/38 p-4 text-left shadow-[0_16px_45px_rgba(20,50,32,0.08)] backdrop-blur-3xl transition hover:bg-white/48 dark:border-white/10 dark:bg-[#0b1510]/40 dark:hover:bg-[#0b1510]/48"
+                  href={action.href}
+                  className="group flex min-h-[104px] items-center gap-4 rounded-[24px] border border-white/65 bg-white/38 p-4 text-left shadow-[0_16px_45px_rgba(20,50,32,0.08)] backdrop-blur-sm transition hover:bg-white/48 dark:border-white/10 dark:bg-[#0b1510]/40 dark:hover:bg-[#0b1510]/48"
                 >
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] border border-white/70 bg-white/55 text-[#316e48] shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.06] dark:text-[#a9efc1]">
                     <Icon size={20} />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-extrabold">{action.title}</p>
-                    <p className="mt-1 text-xs text-black/43 dark:text-white/40">{action.subtitle}</p>
+                    <p className="mt-1 text-xs text-black/43 dark:text-white/40">{action.title === "My Department" && profile.hasDepartment ? profile.department : action.subtitle}</p>
                   </div>
                   <ChevronRight size={16} className="text-black/25 transition group-hover:translate-x-1 dark:text-white/25" />
-                </button>
+                </Link>
               );
             })}
           </div>
         </section>
 
-        <PWAInstallCard />\n\n        <section className="relative z-10 mt-9">
+        <PWAInstallCard />
+
+        <section className="relative z-10 mt-9">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#47795a] dark:text-[#a9efc1]">Around campus</p>
               <h2 className="mt-1 text-xl font-black tracking-[-0.035em]">Popular places</h2>
             </div>
-            <button type="button" onClick={() => router.push("/explore")} className="text-xs font-bold text-[#47795a] dark:text-[#a9efc1]">See all</button>
+            <Link href="/explore" className="text-xs font-bold text-[#47795a] dark:text-[#a9efc1]">See all</Link>
           </div>
 
           <div className="-mx-4 mt-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
             {popularPlaces.map((place) => {
               const Icon = place.icon;
               return (
-                <button
+                <Link
                   key={place.name}
-                  type="button"
-                  onClick={() => router.push(`/explore?place=${place.slug}`)}
-                  className="group min-w-[235px] flex-1 rounded-[24px] border border-white/65 bg-white/38 p-4 text-left shadow-[0_16px_45px_rgba(20,50,32,0.08)] backdrop-blur-3xl transition hover:bg-white/48 dark:border-white/10 dark:bg-[#0b1510]/40 dark:hover:bg-[#0b1510]/48 sm:min-w-0"
+                  href={`/explore?place=${encodeURIComponent(place.slug)}`}
+                  className="group min-w-[235px] flex-1 rounded-[24px] border border-white/65 bg-white/38 p-4 text-left shadow-[0_16px_45px_rgba(20,50,32,0.08)] backdrop-blur-sm transition hover:bg-white/48 dark:border-white/10 dark:bg-[#0b1510]/40 dark:hover:bg-[#0b1510]/48 sm:min-w-0"
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex h-11 w-11 items-center justify-center rounded-[15px] border border-white/70 bg-white/55 text-[#35764c] dark:border-white/10 dark:bg-white/[0.06] dark:text-[#a9efc1]">
@@ -475,30 +473,14 @@ export default function HomePage() {
                   <div className="mt-2 flex items-center gap-2 text-xs text-black/40 dark:text-white/35">
                     <span>{place.category}</span><span>•</span><span>{place.label}</span>
                   </div>
-                </button>
+                </Link>
               );
             })}
           </div>
         </section>
       </div>
 
-      <BottomNavigation onNavigate={(href) => router.push(href)} />
     </main>
-  );
-}
-
-function CampusBackdrop() {
-  return (
-    <div className="fixed inset-0 overflow-hidden" aria-hidden="true">
-      <div
-        className="absolute inset-0 scale-[1.03] bg-cover bg-center"
-        style={{ backgroundImage: `url(${FUTA_CAMPUS_IMAGE})` }}
-      />
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(238,246,240,0.78)_0%,rgba(231,241,234,0.88)_40%,rgba(230,239,232,0.96)_100%)] dark:bg-[linear-gradient(180deg,rgba(7,16,11,0.64)_0%,rgba(7,16,11,0.78)_45%,rgba(7,16,11,0.93)_100%)]" />
-      <div className="absolute inset-0 backdrop-blur-[2px]" />
-      <div className="absolute -right-20 top-24 h-72 w-72 rounded-full bg-[#9ddbb2]/20 blur-[100px]" />
-      <div className="absolute -left-20 top-[55%] h-80 w-80 rounded-full bg-[#f1d798]/20 blur-[110px]" />
-    </div>
   );
 }
 
@@ -540,36 +522,6 @@ function ExploreAnimation({ reduceMotion }: { reduceMotion: boolean }) {
 
       <div className="absolute right-[8%] top-[14%] flex h-12 w-12 items-center justify-center rounded-full border border-white/70 bg-white/50 text-[#427857] shadow-lg backdrop-blur-2xl dark:border-white/12 dark:bg-white/[0.07] dark:text-[#a9efc1]">
         <MapPin size={20} />
-      </div>
-    </div>
-  );
-}
-
-function BottomNavigation({ onNavigate }: { onNavigate: (href: string) => void }) {
-  return (
-    <div className="fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-0 right-0 z-50 px-3 sm:bottom-5">
-      <div className="mx-auto max-w-[620px]">
-        <nav className="relative flex h-[72px] items-center justify-around overflow-hidden rounded-[25px] border border-white/70 bg-white/48 px-2 shadow-[0_20px_60px_rgba(16,42,27,0.18)] backdrop-blur-3xl dark:border-white/12 dark:bg-[#0b1410]/72">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.label}
-                type="button"
-                onClick={() => onNavigate(item.href)}
-                className="relative z-10 flex min-w-0 flex-1 flex-col items-center justify-center gap-1"
-              >
-                {item.active && <div className="absolute inset-x-1 -inset-y-2 rounded-[18px] border border-white/60 bg-white/45 backdrop-blur-xl dark:border-white/8 dark:bg-white/[0.06]" />}
-                <div className={`relative z-10 ${item.active ? "text-[#2f6947] dark:text-[#a9efc1]" : "text-black/38 dark:text-white/38"}`}>
-                  <Icon size={19} />
-                </div>
-                <span className={`relative z-10 text-[10px] font-bold ${item.active ? "text-[#2f6947] dark:text-[#a9efc1]" : "text-black/38 dark:text-white/38"}`}>
-                  {item.label}
-                </span>
-              </button>
-            );
-          })}
-        </nav>
       </div>
     </div>
   );

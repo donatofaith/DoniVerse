@@ -3,9 +3,33 @@ import { createClient } from "@supabase/supabase-js";
 function escapeIcs(value: string) {
   return value
     .replaceAll("\\", "\\\\")
-    .replaceAll("\n", "\\n")
+    .replace(/\r\n|\r|\n/g, "\\n")
     .replaceAll(",", "\\,")
     .replaceAll(";", "\\;");
+}
+
+function foldIcsLine(line: string) {
+  const encoder = new TextEncoder();
+  const output: string[] = [];
+  let current = "";
+  let byteLength = 0;
+  let limit = 75;
+
+  for (const character of line) {
+    const length = encoder.encode(character).length;
+    if (byteLength + length > limit && current) {
+      output.push(current);
+      current = ` ${character}`;
+      byteLength = 1 + length;
+      limit = 75;
+    } else {
+      current += character;
+      byteLength += length;
+    }
+  }
+
+  if (current) output.push(current);
+  return output.join("\r\n");
 }
 
 function toIcsDate(value: string) {
@@ -17,6 +41,9 @@ export async function GET(
   context: { params: Promise<{ id: string }> },
 ) {
   const { id } = await context.params;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    return new Response("Invalid event id", { status: 400 });
+  }
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -74,7 +101,8 @@ export async function GET(
     "END:VCALENDAR",
   ]
     .filter(Boolean)
-    .join("\r\n");
+    .map(foldIcsLine)
+    .join("\r\n") + "\r\n";
 
   const safeName = event.title
     .toLowerCase()

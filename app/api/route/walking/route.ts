@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-Client-Id": "futago",
+          "X-Client-Id": "doniverse",
         },
         body: JSON.stringify({
           locations: [
@@ -88,6 +88,7 @@ export async function POST(request: NextRequest) {
           shape_format: "polyline6",
         }),
         cache: "no-store",
+        signal: AbortSignal.timeout(12_000),
       }
     );
 
@@ -172,7 +173,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error:
-          "FUTAGO could not calculate the walking route right now.",
+          "DoniVerse could not calculate the walking route right now.",
       },
       {
         status: 500,

@@ -1,32 +1,38 @@
 "use client";
 
 import { CalendarPlus2, Plus } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { DONIVERSE_NAME } from "@/lib/brand";
 
 export default function SubmitEventPrompt() {
   const pathname = usePathname();
-  const router = useRouter();
   const [target, setTarget] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (pathname !== "/discover") {
-      setTarget(null);
-      return;
-    }
+    let observer: MutationObserver | null = null;
+    const timer = window.setTimeout(() => {
+      if (pathname !== "/discover") {
+        setTarget(null);
+        return;
+      }
 
-    const findTarget = () => {
-      const upcomingLink = document.querySelector<HTMLAnchorElement>('a[href="#upcoming"]');
-      setTarget(upcomingLink?.parentElement ?? null);
+      const findTarget = () => {
+        const upcomingLink = document.querySelector<HTMLAnchorElement>('a[href="#upcoming"]');
+        setTarget(upcomingLink?.parentElement ?? null);
+      };
+
+      findTarget();
+      observer = new MutationObserver(findTarget);
+      observer.observe(document.body, { childList: true, subtree: true });
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timer);
+      observer?.disconnect();
     };
-
-    findTarget();
-
-    const observer = new MutationObserver(findTarget);
-    observer.observe(document.body, { childList: true, subtree: true });
-
-    return () => observer.disconnect();
   }, [pathname]);
 
   if (pathname !== "/discover" || !target) return null;
@@ -42,18 +48,17 @@ export default function SubmitEventPrompt() {
             Got something happening at FUTA?
           </p>
           <p className="mt-1 text-xs leading-5 text-black/45 dark:text-white/40">
-            Submit your event to DoniVerse for review and let students discover it.
+            Submit your event to {DONIVERSE_NAME} for review and let students discover it.
           </p>
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={() => router.push("/discover/submit-event")}
+      <Link
+        href="/discover/submit-event"
         className="mt-4 inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-[17px] bg-[#174d31] px-5 text-sm font-black text-white shadow-[0_16px_44px_rgba(23,77,49,0.20)] transition active:scale-[0.99] dark:bg-[#9bedb7] dark:text-[#0b2717] sm:mt-0 sm:w-auto"
       >
         <Plus size={17} /> Add an event
-      </button>
+      </Link>
     </div>,
     target,
   );

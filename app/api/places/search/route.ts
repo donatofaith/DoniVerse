@@ -46,19 +46,6 @@ function expandQuery(value: string) {
   return cleaned;
 }
 
-function queryVariants(raw: string) {
-  const base = expandQuery(raw);
-  const variants = [
-    `${base}, Federal University of Technology Akure`,
-    `${base}, FUTA, Akure`,
-    `${base}, Obanla, Akure`,
-    `${base}, Obakekere, Akure`,
-    base,
-  ];
-
-  return [...new Set(variants.map(cleanQuery).filter(Boolean))];
-}
-
 async function nominatimSearch(query: string, bounded: boolean) {
   const params = new URLSearchParams({
     q: query,
@@ -73,10 +60,11 @@ async function nominatimSearch(query: string, bounded: boolean) {
 
   const response = await fetch(`${NOMINATIM_URL}?${params.toString()}`, {
     headers: {
-      "User-Agent": "FUTAGO campus companion venue search",
+      "User-Agent": "DoniVerse campus companion (https://doniverse.vercel.app)",
       Accept: "application/json",
     },
-    next: { revalidate: 3600 },
+    signal: AbortSignal.timeout(8_000),
+    next: { revalidate: 86400 },
   });
 
   if (!response.ok) return [] as NominatimResult[];
@@ -99,34 +87,10 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const collected: NominatimResult[] = [];
-    const seen = new Set<number>();
-
-    for (const variant of queryVariants(query)) {
-      const boundedResults = await nominatimSearch(variant, true);
-
-      for (const item of boundedResults) {
-        if (!seen.has(item.place_id)) {
-          seen.add(item.place_id);
-          collected.push(item);
-        }
-      }
-
-      if (collected.length >= 8) break;
-    }
-
-    if (collected.length < 4) {
-      for (const variant of queryVariants(query).slice(0, 3)) {
-        const broaderResults = await nominatimSearch(variant, false);
-
-        for (const item of broaderResults) {
-          if (!withinFutaArea(item) || seen.has(item.place_id)) continue;
-          seen.add(item.place_id);
-          collected.push(item);
-        }
-
-        if (collected.length >= 8) break;
-      }
+    // Nominatim is a shared free service (one request a second), so make at most two.
+    let collected = await nominatimSearch(expandQuery(query), true);
+    if (!collected.length) {
+      collected = (await nominatimSearch(`${expandQuery(query)}, FUTA, Akure`, false)).filter(withinFutaArea);
     }
 
     const results = collected.slice(0, 10).map((item) => ({

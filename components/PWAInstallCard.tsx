@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Download, Share2, Smartphone, X } from "lucide-react";
+import { DONIVERSE_NAME } from "@/lib/brand";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -23,42 +24,36 @@ export default function PWAInstallCard() {
   const [showIOSHelp, setShowIOSHelp] = useState(false);
 
   useEffect(() => {
-    const standalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      navigator.standalone === true;
+    let onBeforeInstallPrompt: ((event: Event) => void) | undefined;
+    let onInstalled: (() => void) | undefined;
+    const timer = window.setTimeout(() => {
+      const standalone =
+        window.matchMedia("(display-mode: standalone)").matches ||
+        navigator.standalone === true;
 
-    if (standalone) {
-      setIsInstalled(true);
-      return;
-    }
+      if (standalone || window.localStorage.getItem(DISMISSED_KEY) === "1") return;
 
-    const dismissed = window.localStorage.getItem(DISMISSED_KEY) === "1";
-    if (dismissed) {
-      setIsInstalled(true);
-      return;
-    }
+      const ua = window.navigator.userAgent;
+      const ios = /iPad|iPhone|iPod/.test(ua) && !("MSStream" in window);
+      setIsIOS(ios);
+      setIsInstalled(false);
 
-    const ua = window.navigator.userAgent;
-    const ios = /iPad|iPhone|iPod/.test(ua) && !("MSStream" in window);
-    setIsIOS(ios);
-    setIsInstalled(false);
+      onBeforeInstallPrompt = (event: Event) => {
+        event.preventDefault();
+        setInstallPrompt(event as BeforeInstallPromptEvent);
+      };
+      onInstalled = () => {
+        setInstallPrompt(null);
+        setIsInstalled(true);
+      };
 
-    const onBeforeInstallPrompt = (event: Event) => {
-      event.preventDefault();
-      setInstallPrompt(event as BeforeInstallPromptEvent);
-    };
-
-    const onInstalled = () => {
-      setInstallPrompt(null);
-      setIsInstalled(true);
-    };
-
-    window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
-    window.addEventListener("appinstalled", onInstalled);
-
+      window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+      window.addEventListener("appinstalled", onInstalled);
+    }, 0);
     return () => {
-      window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
-      window.removeEventListener("appinstalled", onInstalled);
+      window.clearTimeout(timer);
+      if (onBeforeInstallPrompt) window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+      if (onInstalled) window.removeEventListener("appinstalled", onInstalled);
     };
   }, []);
 
@@ -86,7 +81,7 @@ export default function PWAInstallCard() {
   if (isInstalled || (!installPrompt && !isIOS)) return null;
 
   return (
-    <section className="relative z-10 mt-8 rounded-[28px] border border-white/65 bg-white/42 p-5 shadow-[0_18px_55px_rgba(20,50,32,0.09)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1510]/44 sm:p-6">
+    <section className="relative z-10 mt-8 rounded-[28px] border border-white/65 bg-white/42 p-5 shadow-[0_18px_55px_rgba(20,50,32,0.09)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1510]/44 sm:p-6">
       <button
         type="button"
         onClick={dismiss}
@@ -102,10 +97,10 @@ export default function PWAInstallCard() {
         </div>
         <div>
           <p className="text-xs font-black uppercase tracking-[0.13em] text-[#397151] dark:text-[#9bedb7]">
-            DoniVerse on your phone
+            {DONIVERSE_NAME} on your phone
           </p>
           <h2 className="mt-1 text-xl font-black tracking-[-0.04em]">
-            Add DoniVerse to your home screen.
+            Add {DONIVERSE_NAME} to your home screen.
           </h2>
           <p className="mt-2 max-w-xl text-sm leading-6 text-black/50 dark:text-white/45">
             Open it like an app without searching for the website every time.
@@ -131,7 +126,7 @@ export default function PWAInstallCard() {
         className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-[16px] bg-[#174d31] px-5 text-sm font-black text-white shadow-[0_14px_35px_rgba(23,77,49,0.18)] dark:bg-[#9bedb7] dark:text-[#12351f] sm:w-auto"
       >
         {isIOS ? <Share2 size={17} /> : <Download size={17} />}
-        {isIOS ? "How to install" : "Install DoniVerse"}
+        {isIOS ? "How to install" : `Install ${DONIVERSE_NAME}`}
       </button>
     </section>
   );

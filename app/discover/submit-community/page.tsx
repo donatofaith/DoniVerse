@@ -14,7 +14,9 @@ import {
 } from "lucide-react";
 
 import VenuePicker, { type CampusVenue } from "@/components/events/VenuePicker";
+import { authPathFor } from "@/lib/auth-return";
 import { supabase } from "@/lib/supabase/client";
+import { DONIVERSE_NAME } from "@/lib/brand";
 
 type CommunityCategory =
   | "faith"
@@ -95,7 +97,7 @@ export default function SubmitCommunityPage() {
       if (cancelled) return;
 
       if (!data.session) {
-        router.replace("/auth");
+        router.replace(authPathFor("/discover/submit-community"));
         return;
       }
 
@@ -197,7 +199,7 @@ export default function SubmitCommunityPage() {
   if (checkingSession) {
     return (
       <main className="flex min-h-[100dvh] items-center justify-center bg-transparent px-5 text-[#102017] dark:text-white">
-        <div className="rounded-[24px] border border-white/60 bg-white/55 px-7 py-6 text-center shadow-xl backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/70">
+        <div className="rounded-[24px] border border-white/60 bg-white/55 px-7 py-6 text-center shadow-xl backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/70">
           <Loader2 className="mx-auto animate-spin" size={22} />
           <p className="mt-3 text-sm font-bold">Preparing community submission...</p>
         </div>
@@ -208,13 +210,13 @@ export default function SubmitCommunityPage() {
   if (submitted) {
     return (
       <main className="flex min-h-[100dvh] items-center justify-center bg-transparent px-5 pb-24 text-[#102017] dark:text-white">
-        <section className="w-full max-w-lg rounded-[32px] border border-white/65 bg-white/52 p-7 text-center shadow-[0_28px_90px_rgba(16,46,28,0.13)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/72 sm:p-9">
+        <section className="w-full max-w-lg rounded-[32px] border border-white/65 bg-white/52 p-7 text-center shadow-[0_28px_90px_rgba(16,46,28,0.13)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/72 sm:p-9">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[21px] border border-emerald-500/15 bg-emerald-400/12 text-emerald-700 dark:text-emerald-200">
             <CheckCircle2 size={30} />
           </div>
           <h1 className="mt-5 text-3xl font-black tracking-[-0.05em]">Community submitted.</h1>
           <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-black/50 dark:text-white/45">
-            DoniVerse will review it before it appears publicly in Discover.
+            {DONIVERSE_NAME} will review it before it appears publicly in Discover.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
             <button type="button" onClick={() => setSubmitted(false)} className="min-h-12 rounded-[16px] border border-white/65 bg-white/55 px-5 text-sm font-black text-[#214f34] dark:border-white/10 dark:bg-white/[0.06] dark:text-white">
@@ -241,13 +243,13 @@ export default function SubmitCommunityPage() {
           </div>
         </header>
 
-        <section className="mt-6 rounded-[32px] border border-white/60 bg-white/46 p-5 shadow-[0_26px_80px_rgba(16,46,28,0.10)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/62 sm:p-7 md:p-8">
+        <section className="mt-6 rounded-[32px] border border-white/60 bg-white/46 p-5 shadow-[0_26px_80px_rgba(16,46,28,0.10)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/62 sm:p-7 md:p-8">
           <div className="flex items-start gap-4">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[17px] border border-white/60 bg-white/55 text-[#397151] dark:border-white/10 dark:bg-white/[0.06] dark:text-[#9bedb7]">
               <Users size={22} />
             </div>
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.13em] text-[#397151] dark:text-[#9bedb7]">DoniVerse Communities</p>
+              <p className="text-xs font-black uppercase tracking-[0.13em] text-[#397151] dark:text-[#9bedb7]">{DONIVERSE_NAME} Communities</p>
               <h1 className="mt-1 text-[34px] font-black leading-none tracking-[-0.055em] sm:text-[44px]">Add your community.</h1>
               <p className="mt-3 max-w-xl text-sm leading-6 text-black/50 dark:text-white/45">
                 Help students find your club, fellowship, association, team or campus group. Submissions stay pending until reviewed.
@@ -325,7 +327,7 @@ export default function SubmitCommunityPage() {
 
 function FormCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-4 rounded-[28px] border border-white/60 bg-white/42 p-5 shadow-[0_20px_60px_rgba(16,46,28,0.08)] backdrop-blur-3xl dark:border-white/10 dark:bg-[#0b1410]/58 sm:p-6">
+    <section className="space-y-4 rounded-[28px] border border-white/60 bg-white/42 p-5 shadow-[0_20px_60px_rgba(16,46,28,0.08)] backdrop-blur-sm dark:border-white/10 dark:bg-[#0b1410]/58 sm:p-6">
       <h2 className="text-lg font-black tracking-[-0.03em]">{title}</h2>
       {children}
     </section>
